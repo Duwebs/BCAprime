@@ -2252,7 +2252,18 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
        displayName = username, chosen password Firebase par (server-side),
        username/email/name Supabase user_profiles me. */
     async function applyPendingSignup(user){const p=pendingSignup;pendingSignup=null;try{sessionStorage.removeItem('bca-pending-signup')}catch(e){}if(!p||!user)return;try{if(p.password&&supabaseClient){await supabaseClient.auth.updateUser({password:p.password})}if(p.username&&supabaseClient){await supabaseClient.auth.updateUser({data:{full_name:p.username}});await supabaseClient.from('user_profiles').upsert({uid:user.uid,email:user.email||'',name:p.username,username:p.username.toLowerCase(),updated_at:new Date().toISOString()},{onConflict:'uid'})}}catch(e){}try{const token=await user.getIdToken();const url=getAuthApiUrl('googleWelcome');if(token&&url){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token,email:user.email,name:p.username,username:p.username,password:p.password})});const data=await res.json().catch(()=>({}));if(data&&(data.ok||data.alreadySent)){try{localStorage.setItem('bca-welcome-sent-'+user.uid,'1')}catch(e){}}}}catch(e){try{console.warn('[BCAPrime] signup finalize failed:',e)}catch(e2){}}try{if(p.username)localStorage.setItem('bca-username',p.username)}catch(e){}}
-    async function startPasswordSignup({name,email,password,messageId}){pendingOtpApproval=true;stopVerifyPolling();let res;try{res=await supabaseClient.auth.signUp({email,password,options:{data:name?{full_name:name}:{}}})}catch(error){pendingOtpApproval=false;if(messageId)$(messageId).textContent=(error&&error.message)||'Could not sign up.';return}if(res&&res.error){pendingOtpApproval=false;if(messageId)$(messageId).textContent=res.error.message;return}const sess=res&&res.data&&res.data.session;if(sess){accountSession=normalizeSupabaseUser(sess.user)}await sendOtpAndOpen((accountSession&&accountSession.email)||email,messageId)}
+    async function startPasswordSignup({name,email,password,messageId}){
+      try{sessionStorage.setItem('bca-is-new-signup','true')}catch(e){}
+      try{localStorage.removeItem('bca-onboarded')}catch(e){}
+      try{localStorage.removeItem('bca-college')}catch(e){}
+      try{localStorage.removeItem('bca-sem')}catch(e){}
+      state.college='all';
+      state.profileSemester='';
+      state.finderSemester='';
+      state.onboardingCollege='';
+      state.onboardingSem='';
+      state.onboardingDone=false;
+      pendingOtpApproval=true;stopVerifyPolling();let res;try{res=await supabaseClient.auth.signUp({email,password,options:{data:name?{full_name:name}:{}}})}catch(error){pendingOtpApproval=false;if(messageId)$(messageId).textContent=(error&&error.message)||'Could not sign up.';return}if(res&&res.error){pendingOtpApproval=false;if(messageId)$(messageId).textContent=res.error.message;return}const sess=res&&res.data&&res.data.session;if(sess){accountSession=normalizeSupabaseUser(sess.user)}await sendOtpAndOpen((accountSession&&accountSession.email)||email,messageId)}
     async function sendOtpAndOpen(email,messageId){const fallback=(reason)=>{pendingOtpApproval=false;try{console.error('[BCAPrime] send-otp failed:',reason)}catch(e){}try{if(supabaseClient&&email)supabaseClient.auth.resend({type:'email',email})}catch(e){}showVerifyEmail(email,'OTP service unavailable ('+(reason&&reason.message?reason.message:reason||'unknown')+'). We sent a verification link instead.')};try{await requestOtp(email);openOtpModal(email);startOtpCountdown(12*60)}catch(error){fallback(error)}}
     function setOtpStatus(text,cls){const s=$('otpStatus');if(s){s.textContent=text||'';s.className='otp-status'+(cls?' '+cls:'')}}
     function openOtpModal(email){stopVerifyPolling();const addr=$('otpEmailAddr');if(addr)addr.textContent=email||'your inbox';setOtpStatus('','');clearOtpBoxes();try{closeModals()}catch(e){}const modal=$('otpModal');if(modal){if(modal.parentNode!==document.body)document.body.appendChild(modal);else document.body.appendChild(modal);modal.style.zIndex='9999';modal.classList.add('open');focusOtp(0)}}
@@ -2461,6 +2472,18 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         return;
       }
       try{
+        if(pendingSignup || gateMode === 'signup' || (typeof accountMode !== 'undefined' && accountMode === 'signup')){
+          try{sessionStorage.setItem('bca-is-new-signup','true')}catch(e){}
+          try{localStorage.removeItem('bca-onboarded')}catch(e){}
+          try{localStorage.removeItem('bca-college')}catch(e){}
+          try{localStorage.removeItem('bca-sem')}catch(e){}
+          state.college='all';
+          state.profileSemester='';
+          state.finderSemester='';
+          state.onboardingCollege='';
+          state.onboardingSem='';
+          state.onboardingDone=false;
+        }
         if(pendingSignup){
           try{sessionStorage.setItem('bca-pending-signup',JSON.stringify(pendingSignup))}catch(e){}
           pendingSignup=null;
@@ -2616,6 +2639,16 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
           return;
         }
         pendingSignup={username,password};
+        try{sessionStorage.setItem('bca-is-new-signup','true')}catch(e){}
+        try{localStorage.removeItem('bca-onboarded')}catch(e){}
+        try{localStorage.removeItem('bca-college')}catch(e){}
+        try{localStorage.removeItem('bca-sem')}catch(e){}
+        state.college='all';
+        state.profileSemester='';
+        state.finderSemester='';
+        state.onboardingCollege='';
+        state.onboardingSem='';
+        state.onboardingDone=false;
         if(msgEl)msgEl.textContent='';
         try {
           await signInWithProvider('google','gateAccountMessage',$('gateGoogleBtn'));
@@ -2663,7 +2696,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     function updateNotificationVisibility(){
       try{if(typeof window.bcaSyncNotificationState==='function')window.bcaSyncNotificationState()}catch(e){}
     }
-    function showAuthenticatedApp(){
+    async function showAuthenticatedApp(){
       resetAuthGateState({ clearInputs: true });
       try{localStorage.setItem('bca-auth-known','1')}catch(e){}
       try{
@@ -2675,6 +2708,14 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         gate.hidden=true;
         gate.style.removeProperty('display');
       }
+      renderGreeting();
+      cacheProfile();
+      renderAvatar();
+      updateQrButtonVisibility();
+      await routeAuthUser();
+    }
+
+    function showDashboardApp(){
       const shell=$('appShell');
       if(shell){
         shell.hidden=false;
@@ -2688,17 +2729,113 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       renderGreeting();
       cacheProfile();
       renderAvatar();
-      afterAccountAuth();
       updateQrButtonVisibility();
-      setTimeout(showOnboardingIfNeeded,180);
       setTimeout(function(){if(window.checkWhatsNew)window.checkWhatsNew()},900);
       setTimeout(function(){if(typeof checkLostFoundPendingClaims==='function')checkLostFoundPendingClaims()},1400);
       try{
         window.dispatchEvent(new CustomEvent('bca:auth-state-changed',{detail:{state:'authenticated'}}));
-        if(localStorage.getItem('bca-onboarded')==='true'&&(localStorage.getItem('bca-tour-seen')==='true'||!$('tour')||$('tour').hidden)){
+        if(localStorage.getItem('bca-tour-seen')==='true'||!$('tour')||$('tour').hidden){
           window.PrimeBuddy?.onDashboardEntered?.();
         }
       }catch(e){}
+    }
+
+    function hideDashboardApp(){
+      const shell=$('appShell');
+      if(shell){
+        shell.hidden=true;
+        shell.style.setProperty('display','none','important');
+      }
+      const tabs=$('appTabs');
+      if(tabs){
+        tabs.hidden=true;
+        tabs.style.setProperty('display','none','important');
+      }
+    }
+
+    async function routeAuthUser(){
+      const uid = accountUid();
+      const isNewSignup = sessionStorage.getItem('bca-is-new-signup') === 'true';
+
+      // 1. Explicit brand new signup -> NEVER show dashboard, enter Onboarding Step 1
+      if (isNewSignup) {
+        hideDashboardApp();
+        localStorage.removeItem('bca-onboarded');
+        if (uid) localStorage.removeItem('bca-onboarded-' + uid);
+        state.college = 'all';
+        state.profileSemester = '';
+        state.finderSemester = '';
+        openOnboardingFlow(true, 'welcome');
+        return;
+      }
+
+      // 2. Guest mode check
+      if (isGuestMode()) {
+        const guestOnboarded = localStorage.getItem('bca-guest-onboarded') === 'true';
+        const col = state.college || localStorage.getItem('bca-college') || '';
+        const sem = state.profileSemester || state.finderSemester || localStorage.getItem('bca-sem') || '';
+        if (guestOnboarded && col && col !== 'all' && sem && sem !== 'all') {
+          showDashboardApp();
+        } else {
+          hideDashboardApp();
+          openOnboardingFlow(true, 'welcome');
+        }
+        return;
+      }
+
+      // 3. Authenticated user: check whether college & semester are saved
+      if (uid) {
+        let hasSavedCollegeAndSem = false;
+        try {
+          if (supabaseClient) {
+            await ensureDefaultProfile();
+            const res = await supabaseClient.from('user_profiles').select('college,semester,avatar_url').eq('uid', uid).maybeSingle();
+            const prof = res && res.data;
+            if (prof && prof.college && prof.college !== 'all' && prof.semester != null) {
+              state.college = prof.college;
+              state.onboardingCollege = prof.college;
+              saveProfileSemester(String(prof.semester), { skipCloud: true });
+              try {
+                localStorage.setItem('bca-college', prof.college);
+                localStorage.setItem('bca-college-' + uid, prof.college);
+                localStorage.setItem('bca-sem-' + uid, String(prof.semester));
+                localStorage.setItem('bca-onboarded-' + uid, 'true');
+                localStorage.setItem('bca-onboarded', 'true');
+              } catch(e) {}
+              hasSavedCollegeAndSem = true;
+            }
+          }
+        } catch(e) {}
+
+        // Fallback: check local user-scoped storage
+        if (!hasSavedCollegeAndSem) {
+          const userOnboarded = localStorage.getItem('bca-onboarded-' + uid) === 'true';
+          const localCol = localStorage.getItem('bca-college-' + uid) || localStorage.getItem('bca-college');
+          const localSem = localStorage.getItem('bca-sem-' + uid) || localStorage.getItem('bca-sem') || state.profileSemester;
+          if (userOnboarded && localCol && localCol !== 'all' && localSem && localSem !== 'all') {
+            state.college = localCol;
+            hasSavedCollegeAndSem = true;
+          }
+        }
+
+        if (hasSavedCollegeAndSem) {
+          try { await afterAccountAuth(); } catch(e) {}
+          showDashboardApp();
+        } else {
+          // User has not completed onboarding -> MUST enter Step 1 (Welcome Screen)
+          hideDashboardApp();
+          localStorage.removeItem('bca-onboarded');
+          localStorage.removeItem('bca-onboarded-' + uid);
+          state.college = 'all';
+          state.profileSemester = '';
+          state.finderSemester = '';
+          openOnboardingFlow(true, 'welcome');
+        }
+        return;
+      }
+
+      hideDashboardApp();
+      openOnboardingFlow(true, 'welcome');
     }
     function continueAsGuest(){
       triggerAuthHaptic(12);
@@ -2858,7 +2995,11 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
          device->server sync. */
       try{await ensureDefaultProfile()}catch(e){}
       try{await syncProfileToAccount()}catch(e){}
-      try{await saveProfileToAccount()}catch(e){}
+      const uid=accountUid();
+      const hasOnboarded=uid?(localStorage.getItem('bca-onboarded-'+uid)==='true'):false;
+      if(hasOnboarded && state.college && state.college!=='all'){
+        try{await saveProfileToAccount()}catch(e){}
+      }
       startProfileRealtime();
       startContributorRealtime();
       /* Mere saare resource cards par latest naam/DP turant laago */
@@ -3306,6 +3447,19 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       accountSession=null;
       resetAuthGateState({ clearInputs: true });
       try{localStorage.removeItem('bca-email-verified')}catch(e){}
+      try{localStorage.removeItem('bca-auth-known')}catch(e){}
+      try{localStorage.removeItem('bca-onboarded')}catch(e){}
+      try{localStorage.removeItem('bca-college')}catch(e){}
+      try{localStorage.removeItem('bca-sem')}catch(e){}
+      try{localStorage.removeItem('bca-profile-sem')}catch(e){}
+      try{sessionStorage.removeItem('bca-is-new-signup')}catch(e){}
+      state.college='all';
+      state.profileSemester='';
+      state.finderSemester='';
+      state.onboardingCollege='';
+      state.onboardingSem='';
+      state.onboardingDone=false;
+      hideDashboardApp();
       try{sessionStorage.removeItem('bca-pending-signup');sessionStorage.removeItem('bca-pending-action')}catch(e){}
       try{stopQrSession();sessionStorage.removeItem('bca-qr-linked');sessionStorage.removeItem('bca-qr-account')}catch(e){}
       try{sessionStorage.removeItem('bca-guest-mode')}catch(e){}
@@ -6643,7 +6797,15 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     }
 
     function openOnboardingFlow(force=false, startStep='welcome'){
-      if(!force && localStorage.getItem('bca-onboarded')) return;
+      const uid=accountUid();
+      const userOnboarded=uid?(localStorage.getItem('bca-onboarded-'+uid)==='true'):false;
+      const globalOnboarded=localStorage.getItem('bca-onboarded')==='true';
+      const col=state.college||localStorage.getItem('bca-college');
+      const sem=state.profileSemester||localStorage.getItem('bca-sem');
+      const isAlreadyOnboarded=(userOnboarded||globalOnboarded)&&col&&col!=='all'&&sem&&sem!=='all';
+      if(!force && isAlreadyOnboarded) return;
+
+      hideDashboardApp();
       try{document.body.classList.add('bca-onboarding-open')}catch(e){}
       try{loadCloudColleges()}catch(e){}
       state.onboardingDone=false;
@@ -6671,7 +6833,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         if(s1)s1.classList.add('active');
         if(s2)s2.classList.remove('active');
         const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
-        const p2=$('obProgSeg2');if(p2)p2.classList.remove('active');
+        const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
         const p3=$('obProgSeg3');if(p3)p3.classList.remove('active');
       }
 
@@ -6682,11 +6844,16 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     }
 
     function showOnboardingIfNeeded(){
-      if(localStorage.getItem('bca-onboarded')){
+      const uid=accountUid();
+      const userOnboarded=uid?(localStorage.getItem('bca-onboarded-'+uid)==='true'):false;
+      const globalOnboarded=localStorage.getItem('bca-onboarded')==='true';
+      const col=state.college||localStorage.getItem('bca-college');
+      const sem=state.profileSemester||localStorage.getItem('bca-sem');
+      if((userOnboarded||globalOnboarded)&&col&&col!=='all'&&sem&&sem!=='all'){
         if(localStorage.getItem('bca-tour-seen')!=='true')setTimeout(startTour,200);
         return;
       }
-      if(accountSession||sessionStorage.getItem('bca-guest-mode')==='true')openOnboardingFlow();
+      if(accountSession||sessionStorage.getItem('bca-guest-mode')==='true')openOnboardingFlow(true, 'welcome');
     }
 
     function handleOnboardingBack(){
@@ -6698,12 +6865,16 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       }else if(s1&&s1.classList.contains('active')&&$('obStepWelcome')){
         backToOnboardingWelcome();
       }else{
-        if(localStorage.getItem('bca-onboarded')||sessionStorage.getItem('bca-guest-mode')==='true'){
+        const uid=accountUid();
+        const userOnboarded=uid?(localStorage.getItem('bca-onboarded-'+uid)==='true'):false;
+        const globalOnboarded=localStorage.getItem('bca-onboarded')==='true';
+        if(userOnboarded || globalOnboarded){
           const modal=$('onboarding');if(modal)modal.classList.remove('open');
           try{document.body.classList.remove('bca-onboarding-open')}catch(e){}
           try{window.PrimeBuddy?.onDashboardEntered?.()}catch(e){}
+          showDashboardApp();
         }else{
-          toast('Pick your college to personalize your study desk');
+          toast('Complete setup to personalize your study desk');
         }
       }
     }
@@ -6853,8 +7024,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         nameEl.textContent=colObj[1];
       }
 
-      // Progress bar: step 2 active
+      // Progress bar: step 3 active (Step 1 Welcome -> Step 2 College -> Step 3 Semester)
+      const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
       const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
+      const p3=$('obProgSeg3');if(p3)p3.classList.add('active');
 
       // Highlight in list
       document.querySelectorAll('#onboardingList .ob-college-card').forEach(b=>b.classList.remove('selected'));
@@ -6871,10 +7044,11 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
       state.onboardingSem='';
       document.querySelectorAll('#onboardingSemesters .ob-sem-card').forEach(item=>item.classList.remove('selected'));
-      const p2=$('obProgSeg2');if(p2)p2.classList.remove('active');
+      const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
+      const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
       const p3=$('obProgSeg3');if(p3)p3.classList.remove('active');
 
-      // Switch active step back to Step 1
+      // Switch active step back to Step 2 (College Selection)
       const s2=$('obStep2');if(s2)s2.classList.remove('active');
       const s1=$('obStep1');if(s1)s1.classList.add('active');
       const track=$('obTrack');if(track)track.classList.remove('step2');
@@ -6902,10 +7076,21 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(state.onboardingDone)return;
       state.onboardingDone=true;
       state.college=id;
-      const chosenSem=state.onboardingSem?String(state.onboardingSem):(state.profileSemester||'');
+      const chosenSem=state.onboardingSem?String(state.onboardingSem):(state.profileSemester||'1');
       try{
         localStorage.setItem('bca-college',id);
+        localStorage.setItem('bca-sem',chosenSem);
         localStorage.setItem('bca-onboarded','true');
+        const uid=accountUid();
+        if(uid){
+          localStorage.setItem('bca-college-'+uid,id);
+          localStorage.setItem('bca-sem-'+uid,chosenSem);
+          localStorage.setItem('bca-onboarded-'+uid,'true');
+        }
+        if(isGuestMode()){
+          localStorage.setItem('bca-guest-onboarded','true');
+        }
+        sessionStorage.removeItem('bca-is-new-signup');
       }catch(error){console.warn('Could not save preferences.',error)}
       if(chosenSem){
         saveProfileSemester(chosenSem);
@@ -6922,6 +7107,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         render();
       }catch(error){console.warn('Library refresh skipped.',error)}
       saveProfileToAccount();
+      showDashboardApp();
       setTimeout(startTour,200);
       try{
         window.dispatchEvent(new CustomEvent('bca:auth-state-changed',{detail:{state:'onboarding-complete'}}));
