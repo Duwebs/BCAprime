@@ -118,3 +118,9 @@ Update `README.md` in the same commit whenever you:
 - **Never reference React, Vite, or Next.js** — the student-facing frontend is Vanilla HTML/CSS/JS with Tailwind CSS v4. The admin and analytics panels are also Vanilla JS.
 - **Never add placeholder secrets or hardcoded keys** — all sensitive values belong in Vercel environment variables only.
 - **Never claim the stack uses services that are no longer active** — always verify against `package.json`, `supabase-config.js`, and `api/_lib/supabaseAuth.js` before writing tech stack descriptions.
+
+---
+
+## Welcome Screen Mascot Assets (LOCKED & PERMANENT)
+- **Do not alter or regenerate**: `assets/welcome-hero-duo-dark.png`, `assets/welcome-hero-duo-light.png`, and their `public/` copies are **100% finalized, verified, and locked**.
+- Both characters (standing girl with hands visible, crowned blue buddy with full arms and feet, and their grounded shadow platform) are approved. Never modify, crop, or overwrite these files in any future tasks.
