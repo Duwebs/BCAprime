@@ -1986,7 +1986,20 @@ body.light .ob-welcome-brand-text {
   display: block;
   user-select: none;
   -webkit-user-drag: none;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
+}
+
+.ob-welcome-duo-img.light-only {
+  display: none;
+}
+
+[data-theme="light"] .ob-welcome-duo-img.dark-only,
+body.light .ob-welcome-duo-img.dark-only {
+  display: none;
+}
+
+[data-theme="light"] .ob-welcome-duo-img.light-only,
+body.light .ob-welcome-duo-img.light-only {
+  display: block;
 }
 
 @media (min-width: 601px) {
