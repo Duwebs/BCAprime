@@ -449,17 +449,19 @@
           </div>
         </div>
 
-        <!-- STEP 2: Semester Selection (Bold, Centered & Visually Engaging) -->
+        <!-- STEP 2: Semester Selection (Matches 1000320913 Mockup) -->
         <div class="ob-step ob-step-2" id="obStep2">
           <div class="ob-hero ob-hero-step2">
             <h1 class="ob-title ob-title-center">Which semester are you in?</h1>
             <!-- Centered Hero College Showcase -->
             <div class="ob-selected-college-center">
-              <span class="ob-college-badge-lg" id="obSelectedBadge">AE</span>
+              <div class="ob-college-badge-wrapper">
+                <span class="ob-college-badge-lg" id="obSelectedBadge">AE</span>
+              </div>
               <strong class="ob-selected-college-name-center" id="obSelectedName">Avviare Educational Hub</strong>
-              <span class="ob-college-program-tag"><i class="fa-solid fa-graduation-cap"></i> BCA Program &middot; 3 Years</span>
+              <span class="ob-college-program-tag" id="obSelectedProgram">BCA Program &middot; 3 Years</span>
               <button type="button" class="ob-change-college-pill bca-pressable" onclick="backToOnboardingCollege()" aria-label="Change college">
-                <i class="fa-solid fa-rotate"></i> Change college
+                <span>Change college</span>
               </button>
             </div>
           </div>
@@ -468,80 +470,90 @@
           <div class="ob-sheet ob-sheet-sem">
             <!-- Centered Mascot Resting on the Semester Sheet seam, pointing down -->
             <div class="ob-mascot ob-mascot-step2-center" aria-hidden="true">
-              <img src="assets/onboarding-mascot-user.png?v=user-mascot-final" onerror="this.onerror=null;this.src='assets/onboarding-guide.png'" alt="" width="138" height="185" loading="eager">
+              <img src="assets/onboarding-mascot-user.png?v=v2" alt="Student Guide" width="200" height="139" loading="eager">
             </div>
 
             <!-- Upgraded 2-Column Grid of Native Academic Semester Cards -->
             <div class="ob-semester-grid" id="onboardingSemesters" role="radiogroup" aria-label="Choose your semester">
-              <button type="button" class="ob-sem-card bca-pressable" data-sem="1" onclick="chooseOnboardingSemester(1,this)" role="radio" aria-checked="false">
-                <div class="ob-sem-top-row">
-                  <span class="ob-sem-year">1st Year</span>
+              <button type="button" class="ob-sem-card bca-pressable selected" data-sem="1" onclick="chooseOnboardingSemester(1,this)" role="radio" aria-checked="true">
+                <div class="ob-sem-card-header">
+                  <strong class="ob-sem-title">Semester 1</strong>
                   <span class="ob-sem-indicator" aria-hidden="true">
                     <i class="fa-solid fa-check"></i>
                   </span>
                 </div>
-                <div class="ob-sem-bottom-row">
-                  <strong class="ob-sem-title">Semester 1</strong>
+                <div class="ob-sem-badges">
+                  <span class="ob-sem-pill-sem">SEM 01</span>
+                  <span class="ob-sem-pill-year">1st Year</span>
                 </div>
               </button>
               <button type="button" class="ob-sem-card bca-pressable" data-sem="2" onclick="chooseOnboardingSemester(2,this)" role="radio" aria-checked="false">
-                <div class="ob-sem-top-row">
-                  <span class="ob-sem-year">1st Year</span>
+                <div class="ob-sem-card-header">
+                  <strong class="ob-sem-title">Semester 2</strong>
                   <span class="ob-sem-indicator" aria-hidden="true">
                     <i class="fa-solid fa-check"></i>
                   </span>
                 </div>
-                <div class="ob-sem-bottom-row">
-                  <strong class="ob-sem-title">Semester 2</strong>
+                <div class="ob-sem-badges">
+                  <span class="ob-sem-pill-sem">SEM 02</span>
+                  <span class="ob-sem-pill-year">1st Year</span>
                 </div>
               </button>
               <button type="button" class="ob-sem-card bca-pressable" data-sem="3" onclick="chooseOnboardingSemester(3,this)" role="radio" aria-checked="false">
-                <div class="ob-sem-top-row">
-                  <span class="ob-sem-year">2nd Year</span>
+                <div class="ob-sem-card-header">
+                  <strong class="ob-sem-title">Semester 3</strong>
                   <span class="ob-sem-indicator" aria-hidden="true">
                     <i class="fa-solid fa-check"></i>
                   </span>
                 </div>
-                <div class="ob-sem-bottom-row">
-                  <strong class="ob-sem-title">Semester 3</strong>
+                <div class="ob-sem-badges">
+                  <span class="ob-sem-pill-sem">SEM 03</span>
+                  <span class="ob-sem-pill-year">2nd Year</span>
                 </div>
               </button>
               <button type="button" class="ob-sem-card bca-pressable" data-sem="4" onclick="chooseOnboardingSemester(4,this)" role="radio" aria-checked="false">
-                <div class="ob-sem-top-row">
-                  <span class="ob-sem-year">2nd Year</span>
+                <div class="ob-sem-card-header">
+                  <strong class="ob-sem-title">Semester 4</strong>
                   <span class="ob-sem-indicator" aria-hidden="true">
                     <i class="fa-solid fa-check"></i>
                   </span>
                 </div>
-                <div class="ob-sem-bottom-row">
-                  <strong class="ob-sem-title">Semester 4</strong>
+                <div class="ob-sem-badges">
+                  <span class="ob-sem-pill-sem">SEM 04</span>
+                  <span class="ob-sem-pill-year">2nd Year</span>
                 </div>
               </button>
               <button type="button" class="ob-sem-card bca-pressable" data-sem="5" onclick="chooseOnboardingSemester(5,this)" role="radio" aria-checked="false">
-                <div class="ob-sem-top-row">
-                  <span class="ob-sem-year">3rd Year</span>
+                <div class="ob-sem-card-header">
+                  <strong class="ob-sem-title">Semester 5</strong>
                   <span class="ob-sem-indicator" aria-hidden="true">
                     <i class="fa-solid fa-check"></i>
                   </span>
                 </div>
-                <div class="ob-sem-bottom-row">
-                  <strong class="ob-sem-title">Semester 5</strong>
+                <div class="ob-sem-badges">
+                  <span class="ob-sem-pill-sem">SEM 05</span>
+                  <span class="ob-sem-pill-year">3rd Year</span>
                 </div>
               </button>
               <button type="button" class="ob-sem-card bca-pressable" data-sem="6" onclick="chooseOnboardingSemester(6,this)" role="radio" aria-checked="false">
-                <div class="ob-sem-top-row">
-                  <span class="ob-sem-year">3rd Year</span>
+                <div class="ob-sem-card-header">
+                  <strong class="ob-sem-title">Semester 6</strong>
                   <span class="ob-sem-indicator" aria-hidden="true">
                     <i class="fa-solid fa-check"></i>
                   </span>
                 </div>
-                <div class="ob-sem-bottom-row">
-                  <strong class="ob-sem-title">Semester 6</strong>
+                <div class="ob-sem-badges">
+                  <span class="ob-sem-pill-sem">SEM 06</span>
+                  <span class="ob-sem-pill-year">3rd Year</span>
                 </div>
               </button>
             </div>
 
-            <p class="ob-sem-note">Tap your current semester &middot; You can switch anytime</p>
+            <!-- Prominent Continue CTA (Full-Width Pill) -->
+            <button type="button" class="ob-continue-btn bca-pressable" id="obContinueBtn" onclick="handleOnboardingContinue()">
+              <span>Continue</span>
+            </button>
+            <p class="ob-sem-note">Tap one. You can change it later.</p>
           </div>
         </div>
       </div>

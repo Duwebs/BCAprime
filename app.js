@@ -7070,16 +7070,32 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const colObj=colleges.find(c=>c[0]===id)||[id,id];
       const badge=getCollegeBadgeData(id,colObj[1]);
 
-      // Update Step 2 Hero badge and name
+      // Update Step 2 Hero badge (logo image if available, else crisp royal-blue monogram)
       const badgeEl=$('obSelectedBadge');
       if(badgeEl){
-        badgeEl.textContent=badge.monogram;
-        badgeEl.style.background=badge.color;
+        if(badge.logo){
+          badgeEl.innerHTML=`<img src="${badge.logo}" alt="${escHtml(colObj[1])}">`;
+          badgeEl.style.background='transparent';
+        } else {
+          badgeEl.textContent=badge.monogram || 'BC';
+          badgeEl.style.background=badge.color || '#2563eb';
+        }
       }
       const nameEl=$('obSelectedName');
       if(nameEl){
         nameEl.textContent=colObj[1];
       }
+
+      // Default to Semester 1 if not selected yet
+      if(!state.onboardingSem){
+        state.onboardingSem='1';
+      }
+      // Sync UI selection on cards
+      document.querySelectorAll('#onboardingSemesters .ob-sem-card').forEach(item => {
+        const isMatch = item.getAttribute('data-sem') === String(state.onboardingSem);
+        item.classList.toggle('selected', isMatch);
+        item.setAttribute('aria-checked', isMatch ? 'true' : 'false');
+      });
 
       // Progress bar: step 3 active (Step 1 Welcome -> Step 2 College -> Step 3 Semester)
       const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
@@ -7095,17 +7111,19 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const s1=$('obStep1');if(s1)s1.classList.remove('active');
       const s2=$('obStep2');if(s2)s2.classList.add('active');
       const track=$('obTrack');if(track)track.classList.add('step2');
+
+      if(window.BCA_UI&&typeof window.BCA_UI.initPressable==='function'){
+        document.querySelectorAll('#obStep2 .bca-pressable').forEach(el=>window.BCA_UI.initPressable(el));
+      }
     }
 
     function backToOnboardingCollege(){
       if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
-      state.onboardingSem='';
-      document.querySelectorAll('#onboardingSemesters .ob-sem-card').forEach(item=>item.classList.remove('selected'));
       const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
       const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
       const p3=$('obProgSeg3');if(p3)p3.classList.remove('active');
 
-      // Switch active step back to Step 2 (College Selection)
+      // Switch active step back to Step 1 (College Selection)
       const s2=$('obStep2');if(s2)s2.classList.remove('active');
       const s1=$('obStep1');if(s1)s1.classList.add('active');
       const track=$('obTrack');if(track)track.classList.remove('step2');
@@ -7115,18 +7133,21 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
       state.onboardingSem=String(sem);
       document.querySelectorAll('#onboardingSemesters .ob-sem-card').forEach(item => {
-        item.classList.remove('selected');
-        item.setAttribute('aria-checked', 'false');
+        const isMatch = item.getAttribute('data-sem') === String(sem);
+        item.classList.toggle('selected', isMatch);
+        item.setAttribute('aria-checked', isMatch ? 'true' : 'false');
       });
-      if(button) {
-        button.classList.add('selected');
-        button.setAttribute('aria-checked', 'true');
-      }
       const p3=$('obProgSeg3');if(p3)p3.classList.add('active');
-      if(state.onboardingCollege&&!state.onboardingDone){
-        setTimeout(()=>finishOnboarding(),320);
-      }
     }
+
+    function handleOnboardingContinue(){
+      if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
+      if(!state.onboardingSem){
+        state.onboardingSem='1';
+      }
+      finishOnboarding();
+    }
+    window.handleOnboardingContinue = handleOnboardingContinue;
 
     function ensureCollegeOption(id){const college=colleges.find(c=>c[0]===id);const cf=$('collegeFilter');if(!college||!cf||cf.querySelector(`option[value="${id}"]`))return;const option=document.createElement('option');option.value=college[0];option.textContent=college[1];cf.append(option)}
     function completeOnboarding(id){

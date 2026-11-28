@@ -2710,14 +2710,14 @@ body.light .ob-add-custom-btn {
 }
 
 .ob-hero-step2 {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
-  padding: 4px 16px 6px;
+  padding: 4px 16px 28px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   position: relative;
   overflow: visible !important;
   z-index: 10;
@@ -2725,7 +2725,7 @@ body.light .ob-add-custom-btn {
 
 .ob-title-center {
   font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.15;
   margin: 0 0 6px;
@@ -2745,39 +2745,58 @@ body.light .ob-title-center {
   align-items: center;
   justify-content: center;
   width: 100%;
+  margin-top: 2px;
+}
+
+.ob-college-badge-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
 }
 
 .ob-college-badge-lg {
-  width: 50px;
-  height: 50px;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
   border-radius: 50%;
   display: grid;
   place-items: center;
+  background: #2563eb;
   color: #ffffff;
-  font-weight: 800;
-  font-size: 19px;
+  font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 700;
+  font-size: 22px;
   letter-spacing: 0.02em;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 2.5px rgba(255, 255, 255, 0.12);
-  margin-bottom: 5px;
-  transition: transform 0.2s ease;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35), 0 0 0 2.5px rgba(37, 99, 235, 0.15);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.ob-college-badge-lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 [data-theme="light"] .ob-college-badge-lg,
 body.light .ob-college-badge-lg {
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10), 0 0 0 2.5px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22), 0 0 0 2.5px rgba(37, 99, 235, 0.12);
 }
 
 .ob-selected-college-name-center {
   font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: #ffffff;
-  max-width: 92%;
+  max-width: 90%;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
@@ -2788,59 +2807,59 @@ body.light .ob-selected-college-name-center {
 }
 
 .ob-college-program-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 1.5px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 10.5px;
-  font-weight: 600;
+  display: inline-block;
+  color: rgba(255, 255, 255, 0.58);
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0.01em;
   margin-bottom: 6px;
+  text-align: center;
 }
 
 [data-theme="light"] .ob-college-program-tag,
 body.light .ob-college-program-tag {
-  background: rgba(0, 0, 0, 0.05);
   color: #64748b;
-}
-
-.ob-college-program-tag i {
-  font-size: 10px;
-  opacity: 0.85;
 }
 
 .ob-change-college-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 112, 243, 0.35);
-  background: rgba(0, 112, 243, 0.1);
-  color: #0070f3;
-  font-size: 11.5px;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.12);
+  color: #3b82f6;
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s ease;
-  min-height: 32px;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 30px;
+}
+
+[data-theme="light"] .ob-change-college-pill,
+body.light .ob-change-college-pill {
+  border-color: rgba(37, 99, 235, 0.25);
+  background: #e0edff;
+  color: #1d4ed8;
 }
 
 .ob-change-college-pill:hover {
-  background: rgba(0, 112, 243, 0.2);
-  border-color: #0070f3;
+  background: rgba(37, 99, 235, 0.22);
+  border-color: #2563eb;
 }
 
-/* Centered Mascot on Semester Sheet Seam (User-Crafted Transparent Silhouette) */
+/* Centered Mascot on Semester Sheet Seam (Accurately Seated on Seam) */
 .ob-mascot-step2-center {
   position: absolute;
-  top: -96px;
+  top: -68px;
   left: 50%;
   transform: translateX(-50%);
-  width: 138px;
-  max-width: 48vw;
+  width: 148px;
+  max-width: 44vw;
   right: auto;
   z-index: 35;
   pointer-events: none;
@@ -2851,7 +2870,7 @@ body.light .ob-college-program-tag {
   width: 100%;
   height: auto;
   display: block;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.30));
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.30));
 }
 
 /* Semester Bottom Sheet shifted down with mt-auto, smooth 28px top corners, and balanced padding */
@@ -2859,7 +2878,7 @@ body.light .ob-college-program-tag {
   margin-top: auto;
   flex: 0 0 auto;
   border-radius: 28px 28px 0 0;
-  padding: 38px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   justify-content: flex-end;
   overflow: visible !important;
   position: relative;
@@ -2879,24 +2898,24 @@ body.light .ob-sheet-sem {
 .ob-semester-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
   width: 100%;
-  margin-top: 8px;
+  margin-top: 2px;
 }
 
 .ob-sem-card {
-  min-height: 78px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #141519;
+  min-height: 68px;
+  padding: 10px 12px 10px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.09);
+  background: #14151a;
   color: #ffffff;
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
   box-sizing: border-box;
   touch-action: manipulation;
@@ -2911,111 +2930,39 @@ body.light .ob-sheet-sem {
 [data-theme="light"] .ob-sem-card,
 body.light .ob-sem-card {
   background: #ffffff;
-  border-color: rgba(0, 0, 0, 0.09);
+  border-color: #e2e8f0;
   color: #0f172a;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .ob-sem-card:hover {
-  border-color: rgba(37, 99, 235, 0.45);
-  background: #191b22;
-}
-
-[data-theme="light"] .ob-sem-card:hover,
-body.light .ob-sem-card:hover {
-  border-color: rgba(37, 99, 235, 0.45);
-  background: #f8fafc;
+  border-color: rgba(37, 99, 235, 0.4);
 }
 
 .ob-sem-card.selected {
-  border: 1.5px solid #2563eb !important;
-  background: rgba(37, 99, 235, 0.10) !important;
-  box-shadow: 0 0 0 1px #2563eb, 0 4px 18px rgba(37, 99, 235, 0.22) !important;
+  border-color: #2563eb !important;
+  background: rgba(37, 99, 235, 0.12) !important;
+  box-shadow: 0 0 0 1px #2563eb, 0 4px 18px rgba(37, 99, 235, 0.20) !important;
 }
 
 [data-theme="light"] .ob-sem-card.selected,
 body.light .ob-sem-card.selected {
-  background: rgba(37, 99, 235, 0.08) !important;
-  box-shadow: 0 0 0 1px #2563eb, 0 4px 16px rgba(37, 99, 235, 0.15) !important;
+  background: #f0f6ff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 1px #2563eb, 0 4px 14px rgba(37, 99, 235, 0.14) !important;
 }
 
-.ob-sem-top-row {
+.ob-sem-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
 }
 
-.ob-sem-year {
-  font-family: var(--font-condensed-body, -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.50);
-  letter-spacing: 0.01em;
-  transition: color 0.16s ease;
-}
-
-[data-theme="light"] .ob-sem-year,
-body.light .ob-sem-year {
-  color: #64748b;
-}
-
-.ob-sem-card.selected .ob-sem-year {
-  color: #60a5fa;
-}
-
-[data-theme="light"] .ob-sem-card.selected .ob-sem-year,
-body.light .ob-sem-card.selected .ob-sem-year {
-  color: #2563eb;
-}
-
-.ob-sem-indicator {
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9.5px;
-  color: transparent;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  flex-shrink: 0;
-}
-
-[data-theme="light"] .ob-sem-indicator,
-body.light .ob-sem-indicator {
-  border-color: rgba(0, 0, 0, 0.20);
-}
-
-.ob-sem-indicator i {
-  opacity: 0;
-  transform: scale(0.6);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ob-sem-card.selected .ob-sem-indicator {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
-}
-
-.ob-sem-card.selected .ob-sem-indicator i {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.ob-sem-bottom-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
 .ob-sem-title {
   font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.15;
   color: #ffffff;
@@ -3031,24 +2978,145 @@ body.light .ob-sem-title {
   color: #ffffff;
 }
 
-[data-theme="light"] .ob-sem-card.selected .ob-sem-title,
-body.light .ob-sem-card.selected .ob-sem-title {
-  color: #1e3a8a;
+[data-theme="light"] .ob-sem-card.selected .ob-sem-title {
+  color: #0f172a;
+}
+
+.ob-sem-indicator {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: transparent;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .ob-sem-indicator,
+body.light .ob-sem-indicator {
+  border-color: #cbd5e1;
+}
+
+.ob-sem-indicator i {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ob-sem-card.selected .ob-sem-indicator {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+}
+
+.ob-sem-card.selected .ob-sem-indicator i {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ob-sem-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ob-sem-pill-sem,
+.ob-sem-pill-year {
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2.5px 7px;
+  border-radius: 5px;
+  letter-spacing: 0.02em;
+  transition: all 0.16s ease;
+}
+
+.ob-sem-pill-sem {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+[data-theme="light"] .ob-sem-pill-sem,
+body.light .ob-sem-pill-sem {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.ob-sem-card.selected .ob-sem-pill-sem {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.ob-sem-pill-year {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="light"] .ob-sem-pill-year,
+body.light .ob-sem-pill-year {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.ob-sem-card.selected .ob-sem-pill-year {
+  background: rgba(37, 99, 235, 0.25);
+  color: #93c5fd;
+}
+
+[data-theme="light"] .ob-sem-card.selected .ob-sem-pill-year {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ob-continue-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: none;
+  color: #ffffff;
+  font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background 0.16s ease, box-shadow 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ob-continue-btn:hover {
+  background: #1d4ed8;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+}
+
+.ob-continue-btn:active {
+  transform: scale(0.98);
 }
 
 .ob-sem-note {
-  font-family: var(--font-condensed-body, -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 12.5px;
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 12px;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(255, 255, 255, 0.45);
   text-align: center;
-  margin: 18px 0 0;
+  margin: 8px 0 0;
   letter-spacing: 0.01em;
 }
 
 [data-theme="light"] .ob-sem-note,
 body.light .ob-sem-note {
-  color: #64748b;
+  color: #94a3b8;
 }
 
 /* ============================================================
