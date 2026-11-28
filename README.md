@@ -82,6 +82,14 @@ Every contribution makes the platform stronger for the next batch. **Take what h
 - **Admin broadcasts** from the admin console.
 - Powered by **Supabase Edge Functions** (`send-push`, `notify-seniors`, `notify-lostfound`).
 
+### 📊 8. Student Telemetry & Observability — 100% Supabase
+
+- **Real-Time Presence & Heartbeats** — live `Signed In` vs. `Signed Out` tracking with 2-minute active pulse.
+- **PWA App Install Detection** — detects standalone display mode and `appinstalled` events, tagged directly on student profiles.
+- **Funnel Observability (Attempted vs. Succeeded vs. Failed)** — logs granular events with failure root causes for study material uploads, subject additions, compiler runs, and uncaught frontend runtime crashes.
+- **Missing Content Radar** — captures zero-result search telemetry to surface requested notes and syllabi missing from the library.
+- **Admin & Analytics Observability Dashboard** — live KPI health grid, per-student audit drawer, failure stream, and zero-search frequency analysis.
+
 ---
 
 ## 📸 Product Preview
@@ -234,6 +242,7 @@ BCAprime/
 ├── supabase/               # Supabase backend
 │   ├── migrations/         # SQL schema migrations
 │   ├── analytics-dashboard.sql
+│   ├── supabase-student-telemetry.sql # Student telemetry & observability schema
 │   └── functions/          # Edge Functions
 │       ├── send-push/          # Web push delivery
 │       ├── notify-seniors/     # Senior notification on new requests
@@ -241,7 +250,9 @@ BCAprime/
 │       ├── sign-resource/      # Signed storage URLs
 │       └── telegram-new-user/  # Telegram admin alerts
 ├── lib/                    # Shared utilities
-│   └── colleges.js         # Approved college constants
+│   ├── colleges.js         # Approved college constants
+│   ├── telemetry.js        # Student telemetry event tracker & PWA detection
+│   └── telemetry.ts        # TypeScript telemetry schema interfaces
 ├── scripts/                # Build scripts
 │   ├── generate-env.js     # Writes env.js from Vercel env vars
 │   └── generate-sitemap.js # Generates sitemap.xml

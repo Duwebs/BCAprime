@@ -1291,6 +1291,15 @@
       // Track Mock Test attempt event in analytics
       try {
         if (typeof trackEvent === 'function') {
+          trackEvent('mock_test_completed', 'success', {
+            title: (mtState.activeQuiz && mtState.activeQuiz.title) || 'Mock Test',
+            subject: (mtState.activeQuiz && mtState.activeQuiz.subject) || '',
+            semester: (mtState.activeQuiz && mtState.activeQuiz.semester) || null,
+            percentage,
+            score: (typeof correctCount !== 'undefined') ? correctCount : null,
+            total,
+            time_taken_seconds: timeTaken || 0
+          });
           trackEvent('mocktest_submit', {
             title: (mtState.activeQuiz && mtState.activeQuiz.title) || 'Mock Test',
             type: 'mocktest',

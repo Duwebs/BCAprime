@@ -1989,17 +1989,17 @@ body.light .ob-welcome-brand-text {
 }
 
 .ob-welcome-duo-img.light-only {
-  display: none;
+  display: none !important;
 }
 
 [data-theme="light"] .ob-welcome-duo-img.dark-only,
 body.light .ob-welcome-duo-img.dark-only {
-  display: none;
+  display: none !important;
 }
 
 [data-theme="light"] .ob-welcome-duo-img.light-only,
 body.light .ob-welcome-duo-img.light-only {
-  display: block;
+  display: block !important;
 }
 
 @media (min-width: 601px) {

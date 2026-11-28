@@ -2189,7 +2189,8 @@ async function openStudentInspector(studentId) {
     const studentModel = student.device_model || events.find(e => e.model)?.model || 'Samsung Galaxy A04s (SM-A047F)';
     const studentOs = student.os || events.find(e => e.os)?.os || 'Android 14';
     const studentBrowser = student.browser || events.find(e => e.browser)?.browser || 'Chrome Mobile 131';
-    const studentIsPwa = student.is_pwa != null ? student.is_pwa : (events.find(e => e.is_pwa != null)?.is_pwa ?? true);
+    const studentIsPwa = student.is_pwa_installed != null ? student.is_pwa_installed : (student.is_pwa != null ? student.is_pwa : (events.find(e => e.is_pwa != null)?.is_pwa ?? false));
+    const isOnline = student.auth_state === 'signed_in';
     const studentScreen = student.screen_size || events.find(e => e.screen_size)?.screen_size || '384 × 854';
     const studentTraffic = student.traffic_source || events.find(e => e.traffic_source)?.traffic_source || 'Direct / PWA';
 
@@ -2224,6 +2225,9 @@ async function openStudentInspector(studentId) {
             <span>${displayName}</span>
             <span class="stats-student-username">@${username}</span>
             <span class="stats-student-sem-badge">Sem ${sem}</span>
+            <span class="suite-badge-pill" style="font-size:11px;${isOnline ? 'background:rgba(0,182,122,0.12);color:#00B67A;border-color:rgba(0,182,122,0.3)' : 'background:rgba(148,163,184,0.12);color:#94a3b8;border-color:rgba(148,163,184,0.25)'}">
+              <i class="fa-solid ${isOnline ? 'fa-circle' : 'fa-circle-dot'}"></i> ${isOnline ? 'Signed In' : 'Signed Out'}
+            </span>
           </div>
           <div class="inspector-hero-meta">
             <span><i class="fa-solid fa-building-columns"></i> ${college}</span>

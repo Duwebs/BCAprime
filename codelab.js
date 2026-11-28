@@ -1280,6 +1280,9 @@ loadDashboard();`
       }
       switchWorkspaceTab('preview');
       notify('Live preview refreshed! ⚡', 'success');
+      if (typeof window.trackEvent === 'function') {
+        window.trackEvent('primecode_run', 'success', { language: 'html', duration_ms: 0 });
+      }
       return;
     }
 
@@ -1332,6 +1335,9 @@ loadDashboard();`
           switchWorkspaceTab('console');
           saveConsoleState('mysql');
           notify('SQL query executed successfully!', 'success');
+          if (typeof window.trackEvent === 'function') {
+            window.trackEvent('primecode_run', 'success', { language: 'mysql', duration_ms: elapsed });
+          }
         } else {
           if (consolePre) consolePre.textContent = `-- SQLite engine ready. Sample table: students (id, name, semester, cgpa)\n${query}`;
           switchWorkspaceTab('console');
@@ -1348,6 +1354,9 @@ loadDashboard();`
         switchWorkspaceTab('console');
         saveConsoleState('mysql');
         notify('SQL syntax error', 'error');
+        if (typeof window.trackEvent === 'function') {
+          window.trackEvent('primecode_run', 'failed', { language: 'mysql', duration_ms: elapsed, error_message: err.message || String(err) });
+        }
       }
       return;
     }
@@ -1587,6 +1596,9 @@ loadDashboard();`
         if (fabStop) fabStop.style.display = 'none';
         if (fabFix) fabFix.style.display = 'inline-flex';
         if (fabRun) fabRun.style.display = 'inline-flex';
+        if (typeof window.trackEvent === 'function') {
+          window.trackEvent('primecode_run', 'failed', { language: lang, duration_ms: 0, error_message: errMsg });
+        }
         return;
       }
 
@@ -1680,6 +1692,9 @@ loadDashboard();`
           }
           saveConsoleState(state.activeLang);
           notify('Code executed successfully!', 'success');
+          if (typeof window.trackEvent === 'function') {
+            window.trackEvent('primecode_run', 'success', { language: state.activeLang, duration_ms: elapsed });
+          }
         } else {
           const elapsedSec = (elapsed / 1000).toFixed(1);
           if (consoleBadge) {
@@ -1702,6 +1717,9 @@ loadDashboard();`
           }
           saveConsoleState(state.activeLang);
           notify('Program exited with error', 'error');
+          if (typeof window.trackEvent === 'function') {
+            window.trackEvent('primecode_run', 'failed', { language: state.activeLang, duration_ms: elapsed, error_message: (rawStderr || ('Process exited with code ' + executionResult.exitCode)).slice(0, 500) });
+          }
         }
       }
     } catch (err) {

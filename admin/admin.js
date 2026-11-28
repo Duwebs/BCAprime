@@ -3998,12 +3998,29 @@ async function loadUserStats(showToastFeedback = false) {
     const lastMonthEnd = new Date(nowIST.getFullYear(), nowIST.getMonth(), 0, 23, 59, 59, 999);
 
     let tCount = 0, wCount = 0, mCount = 0, lmCount = 0;
+    let signedInCount = 0, signedOutCount = 0, pwaCount = 0;
+    let upOk = 0, upErr = 0, subOk = 0, subErr = 0;
+
     profiles.forEach(r => {
       const rDate = new Date(new Date(r.created_at).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
       if (rDate >= todayStart) tCount++;
       if (rDate >= weekStart) wCount++;
       if (rDate >= monthStart) mCount++;
       if (rDate >= lastMonthStart && rDate <= lastMonthEnd) lmCount++;
+
+      // Telemetry presence & funnels
+      if (r.auth_state === 'signed_in') {
+        signedInCount++;
+      } else {
+        signedOutCount++;
+      }
+      if (r.is_pwa_installed) {
+        pwaCount++;
+      }
+      upOk += (r.uploads_succeeded || 0);
+      upErr += (r.uploads_failed || 0);
+      subOk += (r.subjects_succeeded || 0);
+      subErr += (r.subjects_failed || 0);
     });
 
     stats = {
@@ -4020,6 +4037,46 @@ async function loadUserStats(showToastFeedback = false) {
     if ($('statUsersWeek')) $('statUsersWeek').textContent = Number(stats.users_this_week || 0).toLocaleString();
     if ($('statUsersMonth')) $('statUsersMonth').textContent = Number(stats.users_this_month || 0).toLocaleString();
     if ($('statUsersLastMonth')) $('statUsersLastMonth').textContent = Number(stats.users_last_month || 0).toLocaleString();
+
+    // Populate Telemetry Platform Health Grid
+    if ($('statSignedUsersCount')) $('statSignedUsersCount').textContent = Number(signedInCount).toLocaleString();
+    if ($('statSignedOutUsersCount')) $('statSignedOutUsersCount').textContent = `${signedOutCount} signed out`;
+    if ($('statPwaInstallCount')) $('statPwaInstallCount').textContent = Number(pwaCount).toLocaleString();
+    if ($('statPwaInstallPercent')) {
+      const pwaPct = profiles.length > 0 ? Math.round((pwaCount / profiles.length) * 100) : 0;
+      $('statPwaInstallPercent').textContent = `${pwaPct}% of students`;
+    }
+    const upTotal = upOk + upErr;
+    if ($('statUploadSuccessRatio')) {
+      const upPct = upTotal > 0 ? Math.round((upOk / upTotal) * 100) : 100;
+      $('statUploadSuccessRatio').textContent = `${upPct}%`;
+    }
+    if ($('statUploadCountsSub')) $('statUploadCountsSub').textContent = `${upOk} ok / ${upErr} err`;
+
+    const subTotal = subOk + subErr;
+    if ($('statSubjectSuccessRatio')) {
+      const subPct = subTotal > 0 ? Math.round((subOk / subTotal) * 100) : 100;
+      $('statSubjectSuccessRatio').textContent = `${subPct}%`;
+    }
+    if ($('statSubjectCountsSub')) $('statSubjectCountsSub').textContent = `${subOk} ok / ${subErr} err`;
+    if ($('userTabTotalCount')) $('userTabTotalCount').textContent = profiles.length;
+
+    // Asynchronously update telemetry failure & 0-result search badges
+    if (adminSupabaseClient) {
+      adminSupabaseClient.from('student_telemetry').select('id', { count: 'exact', head: true }).eq('status', 'failed')
+        .then(res => {
+          if (res && res.count !== undefined && $('failureBadgeCount')) {
+            $('failureBadgeCount').textContent = res.count;
+          }
+        }).catch(() => {});
+
+      adminSupabaseClient.from('student_telemetry').select('id', { count: 'exact', head: true }).eq('event_type', 'search_zero_results')
+        .then(res => {
+          if (res && res.count !== undefined && $('zeroSearchesCountBadge')) {
+            $('zeroSearchesCountBadge').textContent = res.count;
+          }
+        }).catch(() => {});
+    }
 
     window.userStatsCache = stats;
     window.allStudentsList = profiles;
@@ -4100,6 +4157,9 @@ function renderRecentUsers(usersToRender) {
       const relTime = getRelativeTime(u.created_at);
       const isProtected = isUserProtectedAdmin(u);
       const isChecked = selectedUserUids.has(u.uid);
+      const isOnline = u.auth_state === 'signed_in';
+      const isPwa = !!u.is_pwa_installed;
+      const lastActiveStr = u.last_active_at ? getRelativeTime(u.last_active_at) : (relTime || 'Recently');
 
       const avatarHtml = u.avatar_url
         ? `<div class="student-card-avatar"><img src="${escapeHtml(u.avatar_url)}" alt="${displayName}" onerror="this.parentElement.innerHTML='${firstLetter}'"></div>`
@@ -4119,6 +4179,12 @@ function renderRecentUsers(usersToRender) {
               <span class="student-name-text">${displayName}</span>
               <span class="student-username-tag">@${username}</span>
               <span class="adm-sem-tag">${semBadge}</span>
+              <span class="adm-user-status-pill ${isOnline ? 'online' : 'offline'}">
+                <span class="${isOnline ? 'live-dot-pulse' : ''}"></span> ${isOnline ? 'Signed In' : 'Signed Out'}
+              </span>
+              <span class="adm-pwa-pill ${isPwa ? 'pwa' : 'web'}">
+                <i class="fa-solid ${isPwa ? 'fa-mobile-screen-button' : 'fa-globe'}"></i> ${isPwa ? 'App' : 'Web'}
+              </span>
               ${isProtected ? `<span class="badge" style="background:rgba(37,99,235,0.15);color:var(--brand);font-size:10px;padding:2px 6px;">ADMIN</span>` : ''}
             </div>
             <div class="student-card-college">
@@ -4129,6 +4195,12 @@ function renderRecentUsers(usersToRender) {
               <span><i class="fa-regular fa-envelope"></i> ${escapeHtml(u.email || 'No email')}</span>
               <span>&bull;</span>
               <span><i class="fa-regular fa-clock"></i> ${relTime || dateIST}</span>
+            </div>
+            <div class="adm-student-telemetry-meta">
+              <span title="Uploads (success / failed)"><i class="fa-solid fa-cloud-arrow-up"></i> ${u.uploads_succeeded || 0} ok / ${u.uploads_failed || 0} err</span>
+              <span title="Subjects added"><i class="fa-solid fa-book-bookmark"></i> ${u.subjects_succeeded || 0} sub</span>
+              <span title="PDFs read"><i class="fa-solid fa-book-open-reader"></i> ${u.pdfs_read || 0} pdfs</span>
+              <span title="Last active"><i class="fa-solid fa-wave-square"></i> Active ${lastActiveStr}</span>
             </div>
           </div>
           <div class="student-chevron">
@@ -4315,6 +4387,55 @@ async function openStudentAdminProfile(uid) {
       </div>
     </div>
 
+    <!-- Student Observability & Telemetry Health -->
+    <div style="margin:16px 0;padding:14px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <span style="font-family:var(--font-condensed-heading);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:0.04em;color:var(--brand)">
+          <i class="fa-solid fa-wave-square"></i> Student Observability &amp; Telemetry
+        </span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="adm-user-status-pill ${student.auth_state === 'signed_in' ? 'online' : 'offline'}">
+            <span class="${student.auth_state === 'signed_in' ? 'live-dot-pulse' : ''}"></span>
+            ${student.auth_state === 'signed_in' ? 'Signed In' : 'Signed Out'}
+          </span>
+          <span class="adm-pwa-pill ${student.is_pwa_installed ? 'pwa' : 'web'}">
+            <i class="fa-solid ${student.is_pwa_installed ? 'fa-mobile-screen-button' : 'fa-globe'}"></i>
+            ${student.is_pwa_installed ? 'PWA Installed' : 'Browser Web'}
+          </span>
+        </div>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:8px;margin-bottom:10px;">
+        <div style="background:var(--surface);padding:8px 10px;border-radius:8px;border:1px solid var(--line);">
+          <small style="color:var(--muted);font-size:10px;display:block">Uploads</small>
+          <strong style="font-size:13px;color:var(--ink)">${student.uploads_succeeded || 0} ok <span style="color:${(student.uploads_failed || 0) > 0 ? 'var(--danger)' : 'var(--muted)'};font-size:11px">/ ${student.uploads_failed || 0} err</span></strong>
+        </div>
+        <div style="background:var(--surface);padding:8px 10px;border-radius:8px;border:1px solid var(--line);">
+          <small style="color:var(--muted);font-size:10px;display:block">Subjects</small>
+          <strong style="font-size:13px;color:var(--ink)">${student.subjects_succeeded || 0} ok <span style="color:${(student.subjects_failed || 0) > 0 ? 'var(--danger)' : 'var(--muted)'};font-size:11px">/ ${student.subjects_failed || 0} err</span></strong>
+        </div>
+        <div style="background:var(--surface);padding:8px 10px;border-radius:8px;border:1px solid var(--line);">
+          <small style="color:var(--muted);font-size:10px;display:block">PrimeCode Runs</small>
+          <strong style="font-size:13px;color:var(--ink)">${student.primecode_runs_succeeded || 0} ok <span style="color:${(student.primecode_runs_failed || 0) > 0 ? 'var(--danger)' : 'var(--muted)'};font-size:11px">/ ${student.primecode_runs_failed || 0} err</span></strong>
+        </div>
+        <div style="background:var(--surface);padding:8px 10px;border-radius:8px;border:1px solid var(--line);">
+          <small style="color:var(--muted);font-size:10px;display:block">PDFs Read</small>
+          <strong style="font-size:13px;color:var(--ink)">${student.pdfs_read || 0}</strong>
+        </div>
+      </div>
+      <small style="color:var(--muted);font-size:11px;display:block">
+        <i class="fa-regular fa-clock"></i> Last activity: ${student.last_active_at ? getRelativeTime(student.last_active_at) + ' (' + formatISTDate(student.last_active_at) + ')' : 'No recent telemetry heartbeat recorded'}
+      </small>
+
+      <!-- Student Telemetry Failure Stream -->
+      <div id="studentModalFailuresWrap" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;">
+        <span style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">Recent Errors &amp; Action Failures</span>
+        <div id="studentModalFailuresList" style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">
+          <small style="color:var(--muted);font-size:12px"><i class="fa-solid fa-spinner fa-spin"></i> Checking recent student failures…</small>
+        </div>
+      </div>
+    </div>
+
     <!-- Moderation & Role Toggles -->
     <div class="student-actions-block">
       <div class="student-toggle-row">
@@ -4358,12 +4479,46 @@ async function openStudentAdminProfile(uid) {
       if (elUp) elUp.textContent = upCount;
       const elComm = $('admModalCommunityCount');
       if (elComm) elComm.textContent = commCount;
+
+      // Fetch recent telemetry failure events for this student
+      const fListEl = $('studentModalFailuresList');
+      if (fListEl) {
+        try {
+          const { data: failData } = await adminSupabaseClient
+            .from('student_telemetry')
+            .select('event_type, error_message, created_at, metadata')
+            .eq('user_id', student.uid)
+            .eq('status', 'failed')
+            .order('created_at', { ascending: false })
+            .limit(4);
+
+          if (Array.isArray(failData) && failData.length > 0) {
+            fListEl.innerHTML = failData.map(f => `
+              <div style="background:var(--surface);border-left:3px solid var(--danger);padding:6px 8px;border-radius:4px;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;color:var(--danger);font-weight:600;font-size:11px;">
+                  <span><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(f.event_type)}</span>
+                  <span style="color:var(--muted);font-weight:normal">${getRelativeTime(f.created_at) || formatISTDate(f.created_at)}</span>
+                </div>
+                <div style="color:var(--ink);font-family:monospace;font-size:11px;margin-top:2px;word-break:break-all;">
+                  ${escapeHtml(f.error_message || 'Action failed')}
+                </div>
+              </div>
+            `).join('');
+          } else {
+            fListEl.innerHTML = `<small style="color:var(--good);font-size:12px"><i class="fa-solid fa-circle-check"></i> Zero recent failures recorded for this student.</small>`;
+          }
+        } catch (_fe) {
+          fListEl.innerHTML = `<small style="color:var(--muted);font-size:12px">No telemetry failure table configured yet.</small>`;
+        }
+      }
     }
   } catch (_e) {
     const elUp = $('admModalUploadsCount');
     if (elUp) elUp.textContent = '0';
     const elComm = $('admModalCommunityCount');
     if (elComm) elComm.textContent = '0';
+    const fListEl = $('studentModalFailuresList');
+    if (fListEl) fListEl.innerHTML = `<small style="color:var(--muted);font-size:12px">Could not load student failure history.</small>`;
   }
 }
 
@@ -4412,12 +4567,268 @@ async function toggleStudentDownloadAccess(uid, currentCanDownload) {
   }
 }
 
+// ============================================================
+// Telemetry Observability Views (Failures Feed & Zero-Searches)
+// ============================================================
+let telemetryFailuresCache = [];
+let telemetryZeroSearchesCache = [];
+
+function switchUserSectionView(view) {
+  const tabs = {
+    students: $('tabBtnStudents'),
+    failures: $('tabBtnFailures'),
+    zero_searches: $('tabBtnZeroSearches')
+  };
+  const views = {
+    students: $('userStudentsView'),
+    failures: $('userFailuresView'),
+    zero_searches: $('userZeroSearchesView')
+  };
+
+  Object.keys(tabs).forEach(k => {
+    if (tabs[k]) {
+      if (k === view) tabs[k].classList.add('active');
+      else tabs[k].classList.remove('active');
+    }
+  });
+
+  Object.keys(views).forEach(k => {
+    if (views[k]) {
+      views[k].style.display = k === view ? 'block' : 'none';
+    }
+  });
+
+  if (view === 'failures' && telemetryFailuresCache.length === 0) {
+    loadTelemetryFailures();
+  } else if (view === 'zero_searches' && telemetryZeroSearchesCache.length === 0) {
+    loadZeroResultSearches();
+  }
+}
+
+async function loadTelemetryFailures(refresh = false) {
+  const container = $('failureListContainer');
+  if (!container) return;
+  if (!adminSupabaseClient) return;
+
+  container.innerHTML = `
+    <div style="padding:32px 16px;text-align:center;color:var(--muted)">
+      <i class="fa-solid fa-arrows-rotate fa-spin" style="font-size:24px;margin-bottom:8px;display:block"></i>
+      <span>Loading student telemetry failures…</span>
+    </div>
+  `;
+
+  try {
+    const { data, error } = await adminSupabaseClient
+      .from('student_telemetry')
+      .select('*')
+      .eq('status', 'failed')
+      .order('created_at', { ascending: false })
+      .limit(60);
+
+    if (error) throw error;
+    telemetryFailuresCache = data || [];
+    if ($('failureBadgeCount')) $('failureBadgeCount').textContent = telemetryFailuresCache.length;
+    renderFailuresFeed(telemetryFailuresCache);
+
+    if (refresh) {
+      showAdminToast('Telemetry failure stream refreshed.', 'success');
+    }
+  } catch (err) {
+    console.error('[Admin] loadTelemetryFailures error:', err);
+    container.innerHTML = `
+      <div class="empty-state-wrap" style="padding:32px 16px;text-align:center">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size:28px;color:var(--danger);margin-bottom:8px;display:block"></i>
+        <h4 style="margin:0 0 6px">Could not load failures</h4>
+        <p style="color:var(--muted);font-size:13px;margin:0 0 12px">${escapeHtml(err.message || 'Error querying telemetry')}</p>
+        <button class="button primary bca-pressable" onclick="loadTelemetryFailures(true)">Retry</button>
+      </div>
+    `;
+    initAdminPressables();
+  }
+}
+
+function filterFailuresFeed() {
+  const filter = $('failureTypeFilter')?.value || 'all';
+  if (filter === 'all') {
+    renderFailuresFeed(telemetryFailuresCache);
+  } else {
+    renderFailuresFeed(telemetryFailuresCache.filter(f => f.event_type === filter));
+  }
+}
+
+function renderFailuresFeed(failures) {
+  const container = $('failureListContainer');
+  if (!container) return;
+
+  if (!failures || failures.length === 0) {
+    container.innerHTML = `
+      <div style="padding:40px 16px;text-align:center;color:var(--muted);background:var(--surface2);border-radius:12px;border:1px dashed var(--line);">
+        <i class="fa-solid fa-circle-check" style="font-size:32px;color:var(--good);margin-bottom:10px;display:block"></i>
+        <h3 style="margin:0 0 4px;font-size:16px;font-family:var(--font-condensed-heading)">Zero Failure Incidents</h3>
+        <p style="margin:0;font-size:13px;font-family:var(--font-condensed-body)">All student material uploads, subject creations, and code runs succeeded without errors.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = failures.map(f => {
+    const studentName = escapeHtml(f.user_name || (f.user_email ? f.user_email.split('@')[0] : 'Guest Student'));
+    const studentEmail = escapeHtml(f.user_email || 'Unauthenticated Guest');
+    const timeAgo = getRelativeTime(f.created_at) || formatISTDate(f.created_at);
+    const dateIST = formatISTDate(f.created_at);
+    const isPwa = !!f.is_pwa_installed;
+
+    let icon = 'fa-triangle-exclamation';
+    let label = 'Failure';
+    if (f.event_type === 'material_upload') {
+      icon = 'fa-cloud-arrow-up';
+      label = 'Material Upload Failed';
+    } else if (f.event_type === 'subject_add') {
+      icon = 'fa-book-bookmark';
+      label = 'Subject Creation Failed';
+    } else if (f.event_type === 'primecode_run') {
+      icon = 'fa-code';
+      label = 'Compiler Execution Failed';
+    } else if (f.event_type === 'app_runtime_error') {
+      icon = 'fa-bug';
+      label = 'Frontend Runtime Crash';
+    }
+
+    return `
+      <div class="failure-item-card">
+        <div class="failure-header">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="failure-kind-badge"><i class="fa-solid ${icon}"></i> ${label}</span>
+            <span class="failure-student-tag">${studentName}</span>
+            <span class="adm-pwa-pill ${isPwa ? 'pwa' : 'web'}" style="font-size:10px;padding:2px 6px">
+              <i class="fa-solid ${isPwa ? 'fa-mobile-screen-button' : 'fa-globe'}"></i> ${isPwa ? 'App' : 'Web'}
+            </span>
+          </div>
+          <span class="failure-time" title="${dateIST}"><i class="fa-regular fa-clock"></i> ${timeAgo}</span>
+        </div>
+        <div class="failure-reason-box">
+          <i class="fa-solid fa-circle-xmark failure-reason-icon"></i>
+          <span class="failure-reason-text">${escapeHtml(f.error_message || 'Unknown operation error')}</span>
+        </div>
+        <div class="failure-meta-bar">
+          <span><i class="fa-regular fa-envelope"></i> ${studentEmail}</span>
+          ${f.device_type ? `<span><i class="fa-solid fa-mobile"></i> ${escapeHtml(f.device_type)}</span>` : ''}
+          ${f.user_id ? `<button type="button" class="failure-action-btn bca-pressable" onclick="openStudentAdminProfile('${escapeHtml(f.user_id)}')"><i class="fa-solid fa-user"></i> View Student &rarr;</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  initAdminPressables();
+}
+
+async function loadZeroResultSearches(refresh = false) {
+  const container = $('zeroSearchListContainer');
+  if (!container) return;
+  if (!adminSupabaseClient) return;
+
+  container.innerHTML = `
+    <div style="padding:32px 16px;text-align:center;color:var(--muted)">
+      <i class="fa-solid fa-arrows-rotate fa-spin" style="font-size:24px;margin-bottom:8px;display:block"></i>
+      <span>Analyzing zero-result search telemetry…</span>
+    </div>
+  `;
+
+  try {
+    const { data, error } = await adminSupabaseClient
+      .from('student_telemetry')
+      .select('metadata, created_at, user_email, user_name')
+      .eq('event_type', 'search_zero_results')
+      .order('created_at', { ascending: false })
+      .limit(120);
+
+    if (error) throw error;
+    telemetryZeroSearchesCache = data || [];
+    if ($('zeroSearchesCountBadge')) $('zeroSearchesCountBadge').textContent = telemetryZeroSearchesCache.length;
+
+    // Aggregate queries by frequency
+    const queryCounts = {};
+    telemetryZeroSearchesCache.forEach(row => {
+      const q = (row.metadata?.query || '').trim().toLowerCase();
+      if (!q) return;
+      if (!queryCounts[q]) {
+        queryCounts[q] = {
+          query: row.metadata?.query || q,
+          count: 0,
+          semesters: new Set(),
+          colleges: new Set(),
+          last_searched: row.created_at
+        };
+      }
+      queryCounts[q].count++;
+      if (row.metadata?.semester) queryCounts[q].semesters.add(`SEM ${row.metadata.semester}`);
+      if (row.metadata?.college && row.metadata.college !== 'all') queryCounts[q].colleges.add(row.metadata.college);
+    });
+
+    const queryList = Object.values(queryCounts).sort((a, b) => b.count - a.count);
+
+    if (queryList.length === 0) {
+      container.innerHTML = `
+        <div style="padding:40px 16px;text-align:center;color:var(--muted);background:var(--surface2);border-radius:12px;border:1px dashed var(--line);">
+          <i class="fa-solid fa-circle-check" style="font-size:32px;color:var(--good);margin-bottom:10px;display:block"></i>
+          <h3 style="margin:0 0 4px;font-size:16px;font-family:var(--font-condensed-heading)">Library Search Coverage 100%</h3>
+          <p style="margin:0;font-size:13px;font-family:var(--font-condensed-body)">No zero-result searches logged. Students find matching notes, PYQs, and syllabi for all their queries.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${queryList.map(item => `
+          <div class="zero-search-item-card">
+            <div style="display:flex;align-items:center;gap:10px;flex:1">
+              <span class="zero-search-frequency-badge">${item.count} &times;</span>
+              <div>
+                <strong class="zero-search-query-text">&ldquo;${escapeHtml(item.query)}&rdquo;</strong>
+                <div class="zero-search-meta-row">
+                  ${Array.from(item.semesters).length ? `<span><i class="fa-solid fa-graduation-cap"></i> ${Array.from(item.semesters).join(', ')}</span> &bull; ` : ''}
+                  <span><i class="fa-regular fa-clock"></i> Last searched ${getRelativeTime(item.last_searched) || 'recently'}</span>
+                </div>
+              </div>
+            </div>
+            <a href="../#uploadModal" target="_blank" class="zero-search-cta-btn bca-pressable" title="Upload notes for this missing topic">
+              <i class="fa-solid fa-plus"></i> Upload Notes
+            </a>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    initAdminPressables();
+
+    if (refresh) {
+      showAdminToast('Zero-result search telemetry synchronized.', 'success');
+    }
+  } catch (err) {
+    console.error('[Admin] loadZeroResultSearches error:', err);
+    container.innerHTML = `
+      <div class="empty-state-wrap" style="padding:32px 16px;text-align:center">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size:28px;color:var(--danger);margin-bottom:8px;display:block"></i>
+        <h4 style="margin:0 0 6px">Could not load missing searches</h4>
+        <p style="color:var(--muted);font-size:13px;margin:0 0 12px">${escapeHtml(err.message || 'Error querying zero-search logs')}</p>
+        <button class="button primary bca-pressable" onclick="loadZeroResultSearches(true)">Retry</button>
+      </div>
+    `;
+    initAdminPressables();
+  }
+}
+
 window.openStudentAdminProfile = openStudentAdminProfile;
 window.closeStudentAdminModal = closeStudentAdminModal;
 window.copyStudentUid = copyStudentUid;
 window.toggleStudentAdminRole = toggleStudentAdminRole;
 window.toggleStudentDownloadAccess = toggleStudentDownloadAccess;
 window.setStudentSemFilter = setStudentSemFilter;
+window.switchUserSectionView = switchUserSectionView;
+window.loadTelemetryFailures = loadTelemetryFailures;
+window.filterFailuresFeed = filterFailuresFeed;
+window.loadZeroResultSearches = loadZeroResultSearches;
 
 // Send test Telegram notification ping
 async function triggerTestTelegramAlert() {

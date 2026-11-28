@@ -126,9 +126,32 @@ window.sendAdminTelegramAlert = sendAdminTelegramAlert;
       const uid=accountSession&&accountSession.uid?accountSession.uid:'';
       const key=typeof state!=='undefined'&&state.college?String(state.college):'all';
       const exists=cloudSubjects.some(s=>String(s.semester)===String(sem)&&s.is_public&&normSubject(s.name)===normSubject(name));
-      if(exists||!name)return false;
-      const insertPromise=supabaseClient.from('subjects').insert({name:String(name).trim(),code:'',semester:Number(sem),college:key,status:'pending',is_public:false,created_by:uid});
-      if(insertPromise&&insertPromise.then){insertPromise.then(()=>loadCloudSubjects(),()=>{})}
+      const cleanName=String(name||'').trim();
+      if(typeof trackEvent==='function'){
+        trackEvent('subject_add','attempt',{name:cleanName,semester:Number(sem),college:key});
+      }
+      if(exists||!cleanName){
+        if(typeof trackEvent==='function'){
+          trackEvent('subject_add','failed',{name:cleanName,semester:Number(sem),college:key,error_message:exists?'Subject already exists':'Subject name cannot be empty'});
+        }
+        return false;
+      }
+      const insertPromise=supabaseClient.from('subjects').insert({name:cleanName,code:'',semester:Number(sem),college:key,status:'pending',is_public:false,created_by:uid});
+      if(insertPromise&&insertPromise.then){
+        insertPromise.then(
+          (res)=>{
+            if(res&&res.error){
+              if(typeof trackEvent==='function')trackEvent('subject_add','failed',{name:cleanName,semester:Number(sem),college:key,error_message:res.error.message});
+            }else{
+              if(typeof trackEvent==='function')trackEvent('subject_add','success',{name:cleanName,semester:Number(sem),college:key});
+              loadCloudSubjects();
+            }
+          },
+          (err)=>{
+            if(typeof trackEvent==='function')trackEvent('subject_add','failed',{name:cleanName,semester:Number(sem),college:key,error_message:(err&&err.message)||String(err)});
+          }
+        );
+      }
       return true;
     }
     function getCustomSubjects(sem){
@@ -817,6 +840,12 @@ window.sendAdminTelegramAlert = sendAdminTelegramAlert;
         list=resources.filter(r=>queryMatchesFilter(q,r.title,r.subject,(colleges.find(c=>c[0]===r.college)||['',''])[1],r.fileName,r.type));
         fallback=list.length>0;
       }
+      if(!list.length && q.trim()){
+        if(typeof trackEvent==='function' && (!window.__lastZeroQuery || window.__lastZeroQuery !== q.trim())){
+          window.__lastZeroQuery = q.trim();
+          trackEvent('search_zero_results','success',{query:q.trim(),college:state.college,semester:state.finderSemester||state.sem,type:state.type});
+        }
+      }
       const countEl=$('count');if(countEl)countEl.textContent=`${list.length} result${list.length===1?'':'s'}${fallback?' (from all semesters & colleges)':''}`;
       const pfCountEl=$('pfResultCount');if(pfCountEl)pfCountEl.textContent=`${list.length} result${list.length===1?'':'s'}`;
       syncPrimeFinderUI();
@@ -916,7 +945,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
             },350);
           }catch(e){}
         }
-        async function readResource(id, initialPage){const resource=resources.find(x=>rcId(x.title)===id);if(!resource)return;const src=resource.fileUrl||resource.fileData;if(!src){toast('Read is not available for this item');return}/* Guest reading unlimited */if(!consumeGuestPreview(resource))return;const signed=await fetchSignedUrl(resource,'preview');if(!signed&&isRemoteFile(src)){toast('Could not open this file right now.');return}bumpView(id);try{trackEvent('view',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('note_read',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});}catch(_e){}if(typeof updateDynamicSeo==='function')updateDynamicSeo(`${resource.title} (${resource.subject||'BCA'}) | BCAPrime`);if(typeof updateStudentPresenceActivity==='function')updateStudentPresenceActivity('Reading: '+(resource.title||'Notes'));openReader(signed?{...resource,fileUrl:signed}:resource, initialPage)}
+        async function readResource(id, initialPage){const resource=resources.find(x=>rcId(x.title)===id);if(!resource)return;const src=resource.fileUrl||resource.fileData;if(!src){toast('Read is not available for this item');return}/* Guest reading unlimited */if(!consumeGuestPreview(resource))return;const signed=await fetchSignedUrl(resource,'preview');if(!signed&&isRemoteFile(src)){toast('Could not open this file right now.');return}bumpView(id);try{trackEvent('view',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('note_read',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('pdf_opened','success',{title:resource.title,type:resource.type,subject:resource.subject,semester:resource.sem,resource_id:resource.dbId||resource.id});}catch(_e){}if(typeof updateDynamicSeo==='function')updateDynamicSeo(`${resource.title} (${resource.subject||'BCA'}) | BCAPrime`);if(typeof updateStudentPresenceActivity==='function')updateStudentPresenceActivity('Reading: '+(resource.title||'Notes'));openReader(signed?{...resource,fileUrl:signed}:resource, initialPage)}
     /* ============================================================
        PrimeFinder Native Mobile UX Engine
        ============================================================ */
@@ -2700,6 +2729,13 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       resetAuthGateState({ clearInputs: true });
       try{localStorage.setItem('bca-auth-known','1')}catch(e){}
       try{
+        if(typeof syncAuthState==='function')syncAuthState('signed_in');
+        if(typeof trackEvent==='function'){
+          const uid=accountSession&&accountSession.uid;
+          trackEvent('user_signin','success',{uid:uid||'',email:(accountSession&&accountSession.email)||''});
+        }
+      }catch(_e){}
+      try{
         document.documentElement.classList.remove('auth-gate-open');
         document.documentElement.classList.add('auth-known');
       }catch(e){}
@@ -3440,6 +3476,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         openLogoutConfirm();
         return;
       }
+      try{
+        if(typeof syncAuthState==='function')syncAuthState('signed_out');
+        if(typeof trackEvent==='function')trackEvent('user_signout','success',{uid:accountSession&&accountSession.uid});
+      }catch(_e){}
       clearProfileRealtime();
       if (typeof resetContinueReadingState === 'function') resetContinueReadingState();
       currentReadingUserId = '';
@@ -5268,10 +5308,16 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const form=event.target;
       /* Client-managed list is the source of truth (allows reorder/delete). Fall back to the native input. */
       const allFiles=uploadFiles.length?uploadFiles.slice():Array.from($('file').files||[]);
-      if(!allFiles.length){toast('Choose a file first');return;}
+      if(!allFiles.length){
+        if(typeof trackEvent==='function')trackEvent('material_upload','failed',{error_message:'No file selected'});
+        toast('Choose a file first');return;
+      }
       /* ---- 15MB batch size guard ---- */
       let totalSize=0;for(const f of allFiles)totalSize+=f.size;
-      if(totalSize>15*1024*1024){toast('Total batch too large ('+Math.round(totalSize/1024/1024)+'MB). Max 15MB per upload.');return}
+      if(totalSize>15*1024*1024){
+        if(typeof trackEvent==='function')trackEvent('material_upload','failed',{error_message:'Batch size exceeds 15MB limit',file_size:totalSize});
+        toast('Total batch too large ('+Math.round(totalSize/1024/1024)+'MB). Max 15MB per upload.');return;
+      }
       const title=form.querySelector('input[name="title"]').value.trim();
       const sem=Number(form.querySelector('select[name="semester"]').value);
       const type=form.querySelector('select[name="type"]').value.toLowerCase();
@@ -5285,6 +5331,9 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       subject=subject||'Community upload';
       if(subject==='Community upload'){const linkInput=form.querySelector('input[name="link"]');if(linkInput&&linkInput.value.trim())subject=linkInput.value.trim();}
       const payload={title,type,sem,year:Math.ceil(sem/2),subject:subject || 'Community upload',college:state.college,status:'pending',uploaderUid:accountUid(),uploader:contributorNameFor(accountUid(),'')||(accountSession?getUserName(accountSession):'Anonymous'),uploaderEmail:accountSession&&accountSession.email?accountSession.email:''};
+      if(typeof trackEvent==='function'){
+        trackEvent('material_upload','attempt',{title,semester:sem,type,subject,file_count:allFiles.length,total_size:totalSize,college:state.college});
+      }
       let existing=null;
       try{existing=await findExistingUpload(payload)}catch(error){}
       if(existing){toast('Duplicate! This material has already been uploaded ('+existing.status+')');return}
@@ -5302,7 +5351,9 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         resources.unshift(rec);
         const uploads=JSON.parse(localStorage.getItem('bca-uploads')||'[]').filter(r=>r.type==='notes'||r.type==='pyq');
         uploads.unshift(rec);localStorage.setItem('bca-uploads',JSON.stringify(uploads));
-        trackEvent('upload',{title:rec.title,type:rec.type,subject:rec.subject,sem:rec.sem});
+        if(typeof trackEvent==='function'){
+          trackEvent('material_upload','success',{title:rec.title,type:rec.type,subject:rec.subject,semester:rec.sem,file_name:file.name,file_url:rec.fileUrl,college:rec.college});
+        }
         return rec;
       }
       showUploadProgress(true,'Preparing files…',0);
@@ -5342,11 +5393,17 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         },700);
       }catch(error){
         console.error('[BCAPrime] Upload error:',error);
+        if(typeof trackEvent==='function'){
+          trackEvent('material_upload','failed',{title,semester:sem,type,subject,error_message:(error&&error.message)||String(error)});
+        }
         hideUploadProgress();
         toast('Upload problem: '+(error&&error.message||error));
       }finally{if(submitBtn)submitBtn.disabled=false}
       }catch(error){
         console.error('[BCAPrime] Upload error:',error);
+        if(typeof trackEvent==='function'){
+          trackEvent('material_upload','failed',{error_message:(error&&error.message)||String(error)});
+        }
         toast('Upload problem: '+(error&&error.message||error));
       }
     }
