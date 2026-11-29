@@ -1966,6 +1966,7 @@ body.light .ob-welcome-brand-text {
   position: relative;
   min-height: 200px;
   margin: 8px 0;
+  overflow: visible;
 }
 
 .ob-welcome-duo-container {
@@ -1975,6 +1976,7 @@ body.light .ob-welcome-brand-text {
   justify-content: center;
   width: 100%;
   max-height: 100%;
+  overflow: visible;
 }
 
 .ob-welcome-duo-img {
@@ -1986,6 +1988,7 @@ body.light .ob-welcome-brand-text {
   display: block;
   user-select: none;
   -webkit-user-drag: none;
+  overflow: visible;
 }
 
 .ob-welcome-duo-img.light-only {
