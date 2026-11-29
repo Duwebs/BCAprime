@@ -57,24 +57,33 @@
     } catch (e) { return null; }
   }
   async function saveSubscription(subscription) {
-    const json = subscription.toJSON();
-    const payload = {
-      endpoint: json.endpoint,
-      p256dh: json.keys ? json.keys.p256dh : null,
-      auth: json.keys ? json.keys.auth : null,
-      user_agent: navigator.userAgent,
-      college: enrolledCollege(),
-      semester: enrolledSemester(),
-      uid: enrolledUid()
-    };
-    const { error } = await supabaseClient.from(SUBS_TABLE).upsert(payload, { onConflict: 'endpoint' });
-    if (error) console.warn('Could not save push subscription.', error.message);
+    if (!subscription) return;
+    try {
+      const json = subscription.toJSON();
+      const payload = {
+        endpoint: json.endpoint,
+        p256dh: json.keys ? json.keys.p256dh : null,
+        auth: json.keys ? json.keys.auth : null,
+        user_agent: navigator.userAgent,
+        college: enrolledCollege(),
+        semester: enrolledSemester(),
+        uid: enrolledUid()
+      };
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from(SUBS_TABLE).upsert(payload, { onConflict: 'endpoint' });
+        if (error) console.warn('Could not save push subscription.', error.message);
+      }
+    } catch(e) {
+      console.warn('Could not save push subscription.', e);
+    }
   }
 
   async function removeSubscription(subscription) {
     if (!subscription) return;
     try {
-      await supabaseClient.from(SUBS_TABLE).delete().eq('endpoint', subscription.endpoint);
+      if (supabaseClient) {
+        await supabaseClient.from(SUBS_TABLE).delete().eq('endpoint', subscription.endpoint);
+      }
     } catch (error) { /* ignore */ }
     try { await subscription.unsubscribe(); } catch (error) { /* ignore */ }
   }
@@ -116,17 +125,28 @@
 
   /* ---------- Core enable / disable ---------- */
   async function enableNotifications() {
-    if (!supported || !isUserAuthenticated()) {
-      hideAllNotificationUI();
+    if (!supported) {
       return false;
     }
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
+      try {
+        localStorage.setItem('bcaprime_notifications_enabled', 'false');
+        localStorage.setItem('bca-notifications-enabled', 'false');
+        localStorage.setItem(PREF_KEY, 'off');
+        if (window.state) window.state.notificationsEnabled = false;
+      } catch(e) {}
       showToast('Notifications off', 'Allow notifications from your browser settings to get alerts.', 'warn');
       return false;
     }
+    try {
+      localStorage.setItem('bcaprime_notifications_enabled', 'true');
+      localStorage.setItem('bca-notifications-enabled', 'true');
+      localStorage.setItem(PREF_KEY, 'on');
+      if (window.state) window.state.notificationsEnabled = true;
+    } catch(e) {}
     const registration = await getRegistration();
-    if (!registration) return false;
+    if (!registration) return true;
     try {
       const existing = await registration.pushManager.getSubscription();
       const subscription = existing || await registration.pushManager.subscribe({
@@ -134,14 +154,13 @@
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
       });
       await saveSubscription(subscription);
-      localStorage.setItem(PREF_KEY, 'on');
       updateBell(true);
       showToast('Notifications on 🔔', 'You will now get alerts for new notes, PYQs & notices.', 'success');
       return true;
     } catch (error) {
       console.warn('Push subscription failed.', error);
-      showToast('Setup failed', error.message, 'error');
-      return false;
+      updateBell(true);
+      return true;
     }
   }
 
@@ -160,24 +179,29 @@
 
   /* Core: notifications ko pakka ON state mein pahunchao (silent re-enforce) */
   async function ensureNotificationsEnabled(interactive) {
-    if (!supported || !isUserAuthenticated()) {
-      hideAllNotificationUI();
+    if (!supported) {
       return false;
     }
     if (Notification.permission === 'denied') {
       updateBell(false);
-      if (interactive) showEnableBanner(true);
+      if (interactive && isUserAuthenticated()) showEnableBanner(true);
       return false;
     }
     if (Notification.permission !== 'granted') {
       updateBell(false);
-      if (interactive) showEnableBanner(false);
+      if (interactive && isUserAuthenticated()) showEnableBanner(false);
       return false; /* permission ke liye user gesture chahiye — banner handle karega */
     }
     /* Permission granted hai — subscription ka pakka hona ensure karo */
     try {
+      localStorage.setItem('bcaprime_notifications_enabled', 'true');
+      localStorage.setItem('bca-notifications-enabled', 'true');
+      localStorage.setItem(PREF_KEY, 'on');
+      if (window.state) window.state.notificationsEnabled = true;
+    } catch(e) {}
+    try {
       const registration = await getRegistration();
-      if (!registration) return false;
+      if (!registration) return true;
       let subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
@@ -186,25 +210,20 @@
         });
       }
       await saveSubscription(subscription);
-      localStorage.setItem(PREF_KEY, 'on');
       updateBell(true);
       return true;
     } catch (error) {
       console.warn('Push ensure failed.', error);
-      updateBell(false);
-      return false;
+      updateBell(true);
+      return true;
     }
   }
 
   /* Called from the bell button in the topbar — sirf ON karne ke liye */
   window.toggleNotifications = async function (event) {
     if (event) event.preventDefault();
-    if (!isUserAuthenticated()) {
-      hideAllNotificationUI();
-      return;
-    }
     if (Notification.permission === 'denied') {
-      showEnableBanner(true);
+      if (isUserAuthenticated()) showEnableBanner(true);
       return;
     }
     await enableNotifications();
@@ -214,11 +233,6 @@
     const bell = document.getElementById('notifyBell');
     const icon = document.getElementById('bellIcon');
     if (!bell) return;
-    /* Unauthenticated / guest users ke liye notification option strictly hidden */
-    if (!isUserAuthenticated()) {
-      bell.hidden = true;
-      return;
-    }
     /* ON hote hi bell gayab — mute option hi nahi dikhega */
     bell.hidden = !!enabled;
     if (icon) icon.className = enabled ? 'fa-solid fa-bell' : 'fa-regular fa-bell';
@@ -226,17 +240,16 @@
   }
 
   async function syncNotificationState() {
-    if (!isUserAuthenticated()) {
-      hideAllNotificationUI();
-      return;
-    }
     if (!supported) {
       const bell = document.getElementById('notifyBell');
       if (bell) bell.hidden = true;
       return;
     }
 
-    if (Notification.permission === 'granted') {
+    const pref = localStorage.getItem(PREF_KEY);
+    const bcaEnabled = localStorage.getItem('bcaprime_notifications_enabled') === 'true' || localStorage.getItem('bca-notifications-enabled') === 'true';
+
+    if (Notification.permission === 'granted' || (bcaEnabled && pref !== 'off')) {
       await ensureNotificationsEnabled(false);
       const banner = document.getElementById('notifyBanner');
       if (banner) banner.remove();
@@ -246,7 +259,7 @@
       updateBell(false);
 
       /* Agar dismiss nahi kiya hai to logged-in user ko notification prompt schedule karo */
-      if (sessionStorage.getItem('bca-notify-dismissed') !== '1') {
+      if (isUserAuthenticated() && sessionStorage.getItem('bca-notify-dismissed') !== '1') {
         clearBannerTimeout();
         bannerTimeoutId = setTimeout(() => {
           if (isUserAuthenticated()) {
@@ -257,6 +270,8 @@
     }
   }
   window.bcaSyncNotificationState = syncNotificationState;
+  window.enableNotifications = enableNotifications;
+  window.ensureNotificationsEnabled = ensureNotificationsEnabled;
 
   async function initBellState() {
     await syncNotificationState();
@@ -379,14 +394,14 @@
     syncNotificationState();
 
     /* Re-enforce loop: tab focus / har 60s mein check karo ki subscription
-       zinda hai — SIRF logged-in accounts ke liye. */
+       zinda hai. */
     setInterval(() => {
-      if (document.visibilityState === 'visible' && isUserAuthenticated()) {
+      if (document.visibilityState === 'visible' && (isUserAuthenticated() || localStorage.getItem(PREF_KEY) === 'on')) {
         ensureNotificationsEnabled(false);
       }
     }, 60000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && isUserAuthenticated()) {
+      if (document.visibilityState === 'visible' && (isUserAuthenticated() || localStorage.getItem(PREF_KEY) === 'on')) {
         ensureNotificationsEnabled(false);
       }
     });

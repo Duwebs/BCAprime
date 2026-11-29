@@ -3478,15 +3478,6 @@ body.light .ob-notif-card-meta {
   transform: scale(0.97);
 }
 
-.ob-notif-btn-sparkle {
-  position: absolute;
-  right: 20px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0.9;
-  pointer-events: none;
-}
-
 /* ============================================================
    New-device approval (WhatsApp-style linking)
    ============================================================ */

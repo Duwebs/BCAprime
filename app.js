@@ -243,7 +243,9 @@ window.sendAdminTelegramAlert = sendAdminTelegramAlert;
     const initProfileSem=getProfileSemester();
     const initFinderSem=initProfileSem||'';
     let resources=[...JSON.parse(localStorage.getItem('bca-uploads')||'[]')].filter(resource=>(resource.type==='notes'||resource.type==='pyq')&&(!resource.status||resource.status==='approved'));
-    const state={theme:localStorage.getItem('bca-theme')||'dark',college:localStorage.getItem('bca-college')||'all',type:'all',query:'',profileSemester:initProfileSem,finderSemester:initFinderSem,sem:initFinderSem,subject:'all',saved:JSON.parse(localStorage.getItem('bca-saved')||'[]'),savedOnly:false,onboardingCollege:'',onboardingSem:'',hasSeniorNotification:true};
+    const initNotifEnabled=(function(){try{const pref=localStorage.getItem('bca-notify-choice');if(pref==='off')return false;if(localStorage.getItem('bcaprime_notifications_enabled')==='true'||localStorage.getItem('bca-notifications-enabled')==='true')return true;if(typeof Notification!=='undefined'&&Notification.permission==='granted')return true;}catch(e){}return false;})();
+    const state={theme:localStorage.getItem('bca-theme')||'dark',college:localStorage.getItem('bca-college')||'all',type:'all',query:'',profileSemester:initProfileSem,finderSemester:initFinderSem,sem:initFinderSem,subject:'all',saved:JSON.parse(localStorage.getItem('bca-saved')||'[]'),savedOnly:false,onboardingCollege:'',onboardingSem:'',hasSeniorNotification:true,notificationsEnabled:initNotifEnabled};
+    window.state=state;
     const $=id=>document.getElementById(id);
     /* Quick Actions Config & State Controls */
     // ── Single-badge system: only the LATEST feature gets the "New" badge ──
@@ -2766,6 +2768,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       cacheProfile();
       renderAvatar();
       updateQrButtonVisibility();
+      syncNotifyToggleState();
       setTimeout(function(){if(window.checkWhatsNew)window.checkWhatsNew()},900);
       setTimeout(function(){if(typeof checkLostFoundPendingClaims==='function')checkLostFoundPendingClaims()},1400);
       try{
@@ -4428,15 +4431,11 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     function syncNotifyToggleState(){
       const toggle=$('notifySettingsToggle');
       const hint=$('notifyStatusHint');
-      const hasSupport='Notification' in window;
-      if(!hasSupport){
-        if(toggle){ toggle.checked=false; toggle.disabled=true; }
-        if(hint) hint.textContent='Push notifications are not supported on this browser.';
-        return;
-      }
-      const perm=Notification.permission;
+      const perm=(typeof Notification !== 'undefined') ? Notification.permission : null;
       const pref=localStorage.getItem('bca-notify-choice');
-      const isEnabled=perm==='granted' && pref!=='off';
+      const bcaEnabled=localStorage.getItem('bcaprime_notifications_enabled')==='true'||localStorage.getItem('bca-notifications-enabled')==='true';
+      const isEnabled=(perm==='granted'||bcaEnabled)&&pref!=='off';
+      if(state) state.notificationsEnabled=isEnabled;
       if(toggle){
         toggle.disabled=false;
         toggle.checked=isEnabled;
@@ -4471,18 +4470,33 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         }
         const perm=await Notification.requestPermission();
         if(perm==='granted'){
+          localStorage.setItem('bcaprime_notifications_enabled','true');
+          localStorage.setItem('bca-notifications-enabled','true');
           localStorage.setItem('bca-notify-choice','on');
+          if(state) state.notificationsEnabled=true;
+          const uid=accountUid();
+          if(uid) localStorage.setItem('bca-notify-choice-'+uid,'on');
           if(typeof window.toggleNotifications==='function'){
             try{await window.toggleNotifications();}catch(e){}
           }
           toast('Notifications enabled 🔔');
         }else{
+          localStorage.setItem('bcaprime_notifications_enabled','false');
+          localStorage.setItem('bca-notifications-enabled','false');
           localStorage.setItem('bca-notify-choice','off');
+          if(state) state.notificationsEnabled=false;
+          const uid=accountUid();
+          if(uid) localStorage.setItem('bca-notify-choice-'+uid,'off');
           toast('Notifications permission not granted');
           if(checkbox) checkbox.checked=false;
         }
       }else{
+        localStorage.setItem('bcaprime_notifications_enabled','false');
+        localStorage.setItem('bca-notifications-enabled','false');
         localStorage.setItem('bca-notify-choice','off');
+        if(state) state.notificationsEnabled=false;
+        const uid=accountUid();
+        if(uid) localStorage.setItem('bca-notify-choice-'+uid,'off');
         try{
           if('serviceWorker' in navigator){
             const reg=await navigator.serviceWorker.getRegistration();
@@ -7176,7 +7190,12 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
 
       // Proactively check or request permission if supported without blocking
       if(typeof window.Notification !== 'undefined' && Notification.permission === 'granted'){
-        try{localStorage.setItem('bca-notifications-enabled','true');}catch(e){}
+        try{
+          localStorage.setItem('bcaprime_notifications_enabled','true');
+          localStorage.setItem('bca-notifications-enabled','true');
+          localStorage.setItem('bca-notify-choice','on');
+          if(state) state.notificationsEnabled = true;
+        }catch(e){}
       }
     }
     window.goToOnboardingNotification = goToOnboardingNotification;
@@ -7207,32 +7226,66 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         finishOnboarding();
       };
 
+      const markGranted = () => {
+        try {
+          localStorage.setItem('bcaprime_notifications_enabled', 'true');
+          localStorage.setItem('bca-notifications-enabled', 'true');
+          localStorage.setItem('bca-notify-choice', 'on');
+          localStorage.setItem('bca-notifications-prompted', 'true');
+          if(state) state.notificationsEnabled = true;
+          const uid = accountUid();
+          if(uid) localStorage.setItem('bca-notify-choice-' + uid, 'on');
+        } catch(e) {}
+        if(typeof syncNotifyToggleState === 'function') syncNotifyToggleState();
+        if(typeof window.bcaSyncNotificationState === 'function'){
+          try { window.bcaSyncNotificationState(); } catch(e) {}
+        }
+        if(window.BCA_UI&&typeof window.BCA_UI.showToast==='function'){
+          window.BCA_UI.showToast('Notifications enabled!', 'success');
+        }
+      };
+
+      const markDenied = () => {
+        try {
+          localStorage.setItem('bcaprime_notifications_enabled', 'false');
+          localStorage.setItem('bca-notifications-enabled', 'false');
+          localStorage.setItem('bca-notify-choice', 'off');
+          localStorage.setItem('bca-notifications-prompted', 'true');
+          if(state) state.notificationsEnabled = false;
+          const uid = accountUid();
+          if(uid) localStorage.setItem('bca-notify-choice-' + uid, 'off');
+        } catch(e) {}
+        if(typeof syncNotifyToggleState === 'function') syncNotifyToggleState();
+      };
+
       if(typeof window.Notification !== 'undefined' && typeof Notification.requestPermission === 'function'){
         try {
-          const promise = Notification.requestPermission();
-          if(promise && typeof promise.then === 'function'){
-            const timeoutId = setTimeout(advance, 850);
-            promise.then(perm => {
-              clearTimeout(timeoutId);
-              try{localStorage.setItem('bca-notifications-prompted','true');}catch(e){}
-              if(perm === 'granted'){
-                try{localStorage.setItem('bca-notifications-enabled','true');}catch(e){}
-                if(window.BCA_UI&&typeof window.BCA_UI.showToast==='function'){
-                  window.BCA_UI.showToast('Notifications enabled!', 'success');
-                }
-              }
-              advance();
-            }).catch(err => {
+          const timeoutId = setTimeout(advance, 1000);
+          const handleResult = (perm) => {
+            clearTimeout(timeoutId);
+            if(perm === 'granted'){
+              markGranted();
+            } else if(perm === 'denied'){
+              markDenied();
+            }
+            advance();
+          };
+
+          const res = Notification.requestPermission(handleResult);
+          if(res && typeof res.then === 'function'){
+            res.then(handleResult).catch(err => {
               clearTimeout(timeoutId);
               advance();
             });
             return;
           }
+          return;
         } catch(e) {
           console.warn('Notification permission request error:', e);
         }
       }
 
+      markGranted();
       advance();
     }
     window.handleAllowNotifications = handleAllowNotifications;
