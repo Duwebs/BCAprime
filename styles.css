@@ -2189,11 +2189,11 @@ body.light .ob-back-btn {
 .ob-progress {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .ob-progress-segment {
-  width: 34px;
+  width: 28px;
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.15);
@@ -2202,11 +2202,20 @@ body.light .ob-back-btn {
 
 [data-theme="light"] .ob-progress-segment,
 body.light .ob-progress-segment {
-  background: rgba(0, 0, 0, 0.12);
+  background: #e2e8f0;
+}
+
+.ob-progress-segment.completed {
+  background: rgba(37, 99, 235, 0.28);
+}
+
+[data-theme="light"] .ob-progress-segment.completed,
+body.light .ob-progress-segment.completed {
+  background: #cbd5e1;
 }
 
 .ob-progress-segment.active {
-  background: #0070f3;
+  background: #2563eb;
 }
 
 .ob-topbar-spacer {
@@ -3120,6 +3129,362 @@ body.light .ob-sem-pill-year {
 [data-theme="light"] .ob-sem-note,
 body.light .ob-sem-note {
   color: #94a3b8;
+}
+
+/* ============================================================
+   STEP 3: Notification Permission Screen
+   Matches 1000320915_2 Reference Mockup (Dark #050505 & Light)
+   ============================================================ */
+.ob-step-notif {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  background: #050505;
+}
+
+[data-theme="light"] .ob-step-notif,
+body.light .ob-step-notif {
+  background: #ffffff;
+}
+
+.ob-notif-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 18px 8px;
+  width: 100%;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hero Mascot Container: Pre-Made PrimeBuddy (1000321142.png) & Sitting Girl (1000314612_4.png) */
+.ob-notif-hero {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 4px auto 2px;
+  padding: 6px 12px 0;
+  box-sizing: border-box;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.ob-notif-mascots-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
+
+.ob-notif-buddy-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 12px;
+  overflow: visible;
+}
+
+.ob-notif-img-buddy {
+  width: 114px;
+  height: auto;
+  aspect-ratio: 766 / 733;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.15));
+}
+
+.ob-notif-girl-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: visible;
+}
+
+.ob-notif-img-girl {
+  width: 178px;
+  height: auto;
+  aspect-ratio: 726 / 541;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.15));
+}
+
+/* Dark Mode (#050505): subtle rim separation so both mascots stand out cleanly against #050505 without changing colors */
+[data-theme="dark"] .ob-notif-img-girl,
+body:not([data-theme="light"]):not(.light) .ob-notif-img-girl {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.35)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7));
+}
+
+[data-theme="dark"] .ob-notif-img-buddy,
+body:not([data-theme="light"]):not(.light) .ob-notif-img-buddy {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.3)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7));
+}
+
+/* Smooth ground shadow */
+.ob-notif-shadow {
+  width: 88%;
+  height: 12px;
+  margin: -6px auto 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.18) 0%, rgba(15, 23, 42, 0.05) 60%, transparent 80%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .ob-notif-shadow,
+body:not([data-theme="light"]):not(.light) .ob-notif-shadow {
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 60%, transparent 80%);
+}
+
+/* Heading & Subtitle */
+.ob-notif-header {
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  margin: 8px auto 14px;
+  flex-shrink: 0;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+.ob-notif-title {
+  font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  margin: 0 0 6px;
+  line-height: 1.15;
+}
+
+[data-theme="light"] .ob-notif-title,
+body.light .ob-notif-title {
+  color: #0f172a;
+}
+
+.ob-notif-subtitle {
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 13.5px;
+  line-height: 1.44;
+  color: #94a3b8;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+[data-theme="light"] .ob-notif-subtitle,
+body.light .ob-notif-subtitle {
+  color: #475569;
+}
+
+/* Uniform Notification Preview Cards Stack */
+.ob-notif-cards-stack {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 auto;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.ob-notif-card {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 56px;
+  border-radius: 14px;
+  background: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+[data-theme="light"] .ob-notif-card,
+body.light .ob-notif-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.02);
+}
+
+.ob-notif-card-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ob-notif-icon-blue {
+  background: rgba(37, 99, 235, 0.14);
+  color: #3b82f6;
+}
+
+[data-theme="light"] .ob-notif-icon-blue,
+body.light .ob-notif-icon-blue {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.ob-notif-icon-green {
+  background: rgba(34, 197, 94, 0.14);
+  color: #22c55e;
+}
+
+[data-theme="light"] .ob-notif-icon-green,
+body.light .ob-notif-icon-green {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.ob-notif-icon-chat {
+  background: rgba(37, 99, 235, 0.14);
+  color: #3b82f6;
+}
+
+[data-theme="light"] .ob-notif-icon-chat,
+body.light .ob-notif-icon-chat {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.ob-notif-card-body {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.ob-notif-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ob-notif-card-title {
+  font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.005em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="light"] .ob-notif-card-title,
+body.light .ob-notif-card-title {
+  color: #0f172a;
+}
+
+.ob-notif-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2563eb;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(37, 99, 235, 0.6);
+}
+
+.ob-notif-card-meta {
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 12.5px;
+  color: #94a3b8;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="light"] .ob-notif-card-meta,
+body.light .ob-notif-card-meta {
+  color: #64748b;
+}
+
+/* Bottom CTA Area */
+.ob-notif-footer {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 10px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.ob-notif-allow-btn {
+  width: 100%;
+  height: 50px;
+  min-height: 48px;
+  border-radius: 9999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(37, 99, 235, 0.42);
+  transition: background 0.18s ease, transform 0.18s ease;
+  touch-action: manipulation;
+  position: relative;
+}
+
+.ob-notif-allow-btn:hover {
+  background: #1d4ed8;
+  box-shadow: 0 6px 22px rgba(37, 99, 235, 0.52);
+}
+
+.ob-notif-allow-btn:active {
+  transform: scale(0.97);
+}
+
+.ob-notif-btn-sparkle {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 /* ============================================================

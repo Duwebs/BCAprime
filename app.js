@@ -6849,6 +6849,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const sW=$('obStepWelcome');if(sW)sW.classList.add('active');
       const s1=$('obStep1');if(s1)s1.classList.remove('active');
       const s2=$('obStep2');if(s2)s2.classList.remove('active');
+      const sN=$('obStepNotification');if(sN)sN.classList.remove('active');
       const modal=$('onboarding');if(modal)modal.classList.add('is-welcome');
       const shell=document.querySelector('.ob-shell');if(shell)shell.classList.add('is-welcome');
     }
@@ -6874,6 +6875,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const sW=$('obStepWelcome');
       const s1=$('obStep1');
       const s2=$('obStep2');
+      const sN=$('obStepNotification');
       const modal=$('onboarding');
       const shell=document.querySelector('.ob-shell');
 
@@ -6883,15 +6885,18 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         sW.classList.add('active');
         if(s1)s1.classList.remove('active');
         if(s2)s2.classList.remove('active');
+        if(sN)sN.classList.remove('active');
       } else {
         if(modal)modal.classList.remove('is-welcome');
         if(shell)shell.classList.remove('is-welcome');
         if(sW)sW.classList.remove('active');
         if(s1)s1.classList.add('active');
         if(s2)s2.classList.remove('active');
+        if(sN)sN.classList.remove('active');
         const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
         const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
         const p3=$('obProgSeg3');if(p3)p3.classList.remove('active');
+        const p4=$('obProgSeg4');if(p4)p4.classList.remove('active');
       }
 
       const track=$('obTrack');if(track)track.classList.remove('step2');
@@ -6915,9 +6920,12 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
 
     function handleOnboardingBack(){
       if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
+      const sN=$('obStepNotification');
       const s2=$('obStep2');
       const s1=$('obStep1');
-      if(s2&&s2.classList.contains('active')){
+      if(sN&&sN.classList.contains('active')){
+        backToOnboardingSemester();
+      }else if(s2&&s2.classList.contains('active')){
         backToOnboardingCollege();
       }else if(s1&&s1.classList.contains('active')&&$('obStepWelcome')){
         backToOnboardingWelcome();
@@ -7101,6 +7109,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
       const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
       const p3=$('obProgSeg3');if(p3)p3.classList.add('active');
+      const p4=$('obProgSeg4');if(p4)p4.classList.remove('active');
 
       // Highlight in list
       document.querySelectorAll('#onboardingList .ob-college-card').forEach(b=>b.classList.remove('selected'));
@@ -7110,6 +7119,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       // Switch active step (zero horizontal overflow)
       const s1=$('obStep1');if(s1)s1.classList.remove('active');
       const s2=$('obStep2');if(s2)s2.classList.add('active');
+      const sN=$('obStepNotification');if(sN)sN.classList.remove('active');
       const track=$('obTrack');if(track)track.classList.add('step2');
 
       if(window.BCA_UI&&typeof window.BCA_UI.initPressable==='function'){
@@ -7122,8 +7132,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
       const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
       const p3=$('obProgSeg3');if(p3)p3.classList.remove('active');
+      const p4=$('obProgSeg4');if(p4)p4.classList.remove('active');
 
       // Switch active step back to Step 1 (College Selection)
+      const sN=$('obStepNotification');if(sN)sN.classList.remove('active');
       const s2=$('obStep2');if(s2)s2.classList.remove('active');
       const s1=$('obStep1');if(s1)s1.classList.add('active');
       const track=$('obTrack');if(track)track.classList.remove('step2');
@@ -7145,9 +7157,85 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(!state.onboardingSem){
         state.onboardingSem='1';
       }
-      finishOnboarding();
+      goToOnboardingNotification();
     }
     window.handleOnboardingContinue = handleOnboardingContinue;
+
+    function goToOnboardingNotification(){
+      const s2=$('obStep2');if(s2)s2.classList.remove('active');
+      const sN=$('obStepNotification');if(sN)sN.classList.add('active');
+
+      const p1=$('obProgSeg1');if(p1){p1.classList.remove('active');p1.classList.add('completed');}
+      const p2=$('obProgSeg2');if(p2){p2.classList.remove('active');p2.classList.add('completed');}
+      const p3=$('obProgSeg3');if(p3){p3.classList.remove('active');p3.classList.add('completed');}
+      const p4=$('obProgSeg4');if(p4){p4.classList.remove('completed');p4.classList.add('active');}
+
+      if(window.BCA_UI&&typeof window.BCA_UI.initPressable==='function'){
+        document.querySelectorAll('#obStepNotification .bca-pressable').forEach(el=>window.BCA_UI.initPressable(el));
+      }
+
+      // Proactively check or request permission if supported without blocking
+      if(typeof window.Notification !== 'undefined' && Notification.permission === 'granted'){
+        try{localStorage.setItem('bca-notifications-enabled','true');}catch(e){}
+      }
+    }
+    window.goToOnboardingNotification = goToOnboardingNotification;
+
+    function backToOnboardingSemester(){
+      if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
+      const sN=$('obStepNotification');if(sN)sN.classList.remove('active');
+      const s2=$('obStep2');if(s2)s2.classList.add('active');
+
+      const p1=$('obProgSeg1');if(p1){p1.classList.add('active');p1.classList.remove('completed');}
+      const p2=$('obProgSeg2');if(p2){p2.classList.add('active');p2.classList.remove('completed');}
+      const p3=$('obProgSeg3');if(p3){p3.classList.add('active');p3.classList.remove('completed');}
+      const p4=$('obProgSeg4');if(p4){p4.classList.remove('active');p4.classList.remove('completed');}
+
+      if(window.BCA_UI&&typeof window.BCA_UI.initPressable==='function'){
+        document.querySelectorAll('#obStep2 .bca-pressable').forEach(el=>window.BCA_UI.initPressable(el));
+      }
+    }
+    window.backToOnboardingSemester = backToOnboardingSemester;
+
+    function handleAllowNotifications(){
+      if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
+
+      let advanced = false;
+      const advance = () => {
+        if(advanced) return;
+        advanced = true;
+        finishOnboarding();
+      };
+
+      if(typeof window.Notification !== 'undefined' && typeof Notification.requestPermission === 'function'){
+        try {
+          const promise = Notification.requestPermission();
+          if(promise && typeof promise.then === 'function'){
+            const timeoutId = setTimeout(advance, 850);
+            promise.then(perm => {
+              clearTimeout(timeoutId);
+              try{localStorage.setItem('bca-notifications-prompted','true');}catch(e){}
+              if(perm === 'granted'){
+                try{localStorage.setItem('bca-notifications-enabled','true');}catch(e){}
+                if(window.BCA_UI&&typeof window.BCA_UI.showToast==='function'){
+                  window.BCA_UI.showToast('Notifications enabled!', 'success');
+                }
+              }
+              advance();
+            }).catch(err => {
+              clearTimeout(timeoutId);
+              advance();
+            });
+            return;
+          }
+        } catch(e) {
+          console.warn('Notification permission request error:', e);
+        }
+      }
+
+      advance();
+    }
+    window.handleAllowNotifications = handleAllowNotifications;
 
     function ensureCollegeOption(id){const college=colleges.find(c=>c[0]===id);const cf=$('collegeFilter');if(!college||!cf||cf.querySelector(`option[value="${id}"]`))return;const option=document.createElement('option');option.value=college[0];option.textContent=college[1];cf.append(option)}
     function completeOnboarding(id){
