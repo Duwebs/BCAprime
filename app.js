@@ -8389,41 +8389,107 @@ if (document.readyState === 'loading') {
       </div>`).join('');
   }
 
-  /* ── render peer cards ───────────────────────────────────── */
+  /* ── build one peer card HTML (no timestamp) ────────────── */
+  function _buildPeerCard(p) {
+    const badge = _collegeBadge(p.college);
+    const initials = (_escape(p.name)||'?').slice(0,2).toUpperCase();
+    const avatarHtml = p.avatar_url
+      ? `<img class="peer-avatar-img" src="${_escape(p.avatar_url)}" alt="${_escape(p.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+      : '';
+    const fallbackStyle = p.avatar_url ? 'display:none' : '';
+    return `
+      <div class="peer-card bca-pressable" role="listitem" tabindex="0">
+        <div class="peer-card-top">
+          <div class="peer-avatar-wrapper">
+            ${avatarHtml}
+            <div class="peer-avatar-fallback" style="background:${_escape(badge.color)};${fallbackStyle}">${initials}</div>
+          </div>
+          <div class="peer-student-meta">
+            <span class="peer-student-name">${_escape(p.name)}</span>
+          </div>
+        </div>
+        <div class="peer-card-college-row">
+          <span class="peer-college-badge" style="background:${_escape(badge.color)}">${_escape(badge.monogram||initials)}</span>
+          <span class="peer-college-text">${_escape(_collegeName(p.college))}</span>
+          ${p.semester ? `<span class="peer-sem-badge">Sem ${_escape(String(p.semester))}</span>` : ''}
+        </div>
+      </div>`;
+  }
+
+  /* ── marquee loop state ──────────────────────────────────── */
+  let _marqueeRAF   = null;
+  let _marqueePaused = false;
+  let _marqueeOffset = 0;
+  let _marqueeTrack  = null;
+  const MARQUEE_SPEED = 0.5; // px per frame (~30px/s at 60fps)
+
+  function _stopMarquee() {
+    if (_marqueeRAF) { cancelAnimationFrame(_marqueeRAF); _marqueeRAF = null; }
+  }
+
+  function _startMarquee() {
+    _stopMarquee();
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return; // respect reduced motion — static strip only
+
+    function step() {
+      if (!_marqueeTrack || !_marqueeTrack.isConnected) { _stopMarquee(); return; }
+      if (!_marqueePaused) {
+        const halfW = _marqueeTrack.scrollWidth / 2;
+        if (halfW <= 0) { _marqueeRAF = requestAnimationFrame(step); return; }
+        _marqueeOffset += MARQUEE_SPEED;
+        if (_marqueeOffset >= halfW) _marqueeOffset -= halfW; // seamless wrap
+        _marqueeTrack.style.transform = `translateX(-${_marqueeOffset}px)`;
+      }
+      _marqueeRAF = requestAnimationFrame(step);
+    }
+    _marqueeRAF = requestAnimationFrame(step);
+  }
+
+  /* ── render peer cards with infinite loop ────────────────── */
   function renderRecentPeers(peers) {
     const strip = document.getElementById('recentPeersStrip');
     if (!strip) return;
-    strip.innerHTML = peers.map(p => {
-      const badge = _collegeBadge(p.college);
-      const initials = (_escape(p.name)||'?').slice(0,2).toUpperCase();
-      const avatarHtml = p.avatar_url
-        ? `<img class="peer-avatar-img" src="${_escape(p.avatar_url)}" alt="${_escape(p.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
-        : '';
-      const fallbackStyle = p.avatar_url ? 'display:none' : '';
-      return `
-        <div class="peer-card bca-pressable" role="listitem" tabindex="0">
-          <div class="peer-card-top">
-            <div class="peer-avatar-wrapper">
-              ${avatarHtml}
-              <div class="peer-avatar-fallback" style="background:${_escape(badge.color)};${fallbackStyle}">${initials}</div>
-            </div>
-            <div class="peer-student-meta">
-              <span class="peer-student-name">${_escape(p.name)}</span>
-              <span class="peer-time-ago">${_timeAgo(p.created_at)}</span>
-            </div>
-          </div>
-          <div class="peer-card-college-row">
-            <span class="peer-college-badge" style="background:${_escape(badge.color)}">${_escape(badge.monogram||initials)}</span>
-            <span class="peer-college-text">${_escape(_collegeName(p.college))}</span>
-            ${p.semester ? `<span class="peer-sem-badge">Sem ${_escape(String(p.semester))}</span>` : ''}
-          </div>
-        </div>`;
-    }).join('');
-    // Init pressable on each card
+
+    _stopMarquee();
+    _marqueeOffset = 0;
+
+    // Build cards HTML (no timestamps)
+    const cardsHtml = peers.map(_buildPeerCard).join('');
+
+    // Wrap in a marquee track div; duplicate cards for seamless loop
+    // Only duplicate if enough cards to fill strip (≥3 cards)
+    const needsLoop = peers.length >= 3;
+    strip.innerHTML = `<div class="peer-marquee-track">${cardsHtml}${needsLoop ? cardsHtml : ''}</div>`;
+    _marqueeTrack = strip.querySelector('.peer-marquee-track');
+
+    // Init pressable on originals + clones
     if (window.BCA_UI && typeof window.BCA_UI.initPressable === 'function') {
       strip.querySelectorAll('.bca-pressable').forEach(el => window.BCA_UI.initPressable(el));
     }
+
+    // Pause on hover / touch
+    strip.addEventListener('pointerenter', () => { _marqueePaused = true; }, { passive: true });
+    strip.addEventListener('pointerleave', () => { _marqueePaused = false; }, { passive: true });
+    strip.addEventListener('touchstart',   () => { _marqueePaused = true; }, { passive: true });
+    strip.addEventListener('touchend',     () => { setTimeout(() => { _marqueePaused = false; }, 800); }, { passive: true });
+
+    _startMarquee();
   }
+
+  /* ── live refresh: re-render with new peers without breaking loop ── */
+  function _refreshPeers(newPeers) {
+    const myUid = _uid();
+    if (myUid) newPeers = newPeers.filter(p => p.uid !== myUid);
+    if (!newPeers.length) return;
+    // Preserve current offset smoothly
+    const prevOffset = _marqueeOffset;
+    renderRecentPeers(newPeers);
+    _marqueeOffset = prevOffset; // restore so it doesn't jump
+    _stopMarquee();
+    _startMarquee();
+  }
+  window._refreshRecentPeers = _refreshPeers;
 
   /* ── dismiss function (global, referenced from HTML onclick) ─ */
   function dismissRecentPeersStrip() {
@@ -8516,9 +8582,43 @@ if (document.readyState === 'loading') {
     // 9. No peers → hide
     if (!peers.length) { section.hidden = true; return; }
 
-    // 10. Render
+    // 10. Render + start loop
     renderRecentPeers(peers);
     section.hidden = false;
+
+    // 11. Supabase Realtime — auto-refresh strip when new user joins
+    try {
+      if (window.supabaseClient && window.supabaseClient.channel) {
+        // Remove any old channel first
+        if (window._recentPeersChannel) {
+          window.supabaseClient.removeChannel(window._recentPeersChannel);
+        }
+        window._recentPeersChannel = window.supabaseClient
+          .channel('recent-peers-live')
+          .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'user_profiles',
+            filter: 'show_in_recent_joins=eq.true'
+          }, async () => {
+            // Re-fetch and refresh strip seamlessly
+            try {
+              const { data: fresh } = await window.supabaseClient
+                .from('user_profiles')
+                .select('uid,name,avatar_url,college,semester,created_at')
+                .eq('show_in_recent_joins', true)
+                .not('college', 'is', null)
+                .not('name', 'is', null)
+                .neq('college', '')
+                .neq('name', '')
+                .order('created_at', { ascending: false })
+                .limit(20);
+              if (fresh && fresh.length) window._refreshRecentPeers(fresh);
+            } catch(e) {}
+          })
+          .subscribe();
+      }
+    } catch(e) {}
   }
 
   window.initRecentPeers = initRecentPeers;
