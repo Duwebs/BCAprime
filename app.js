@@ -947,7 +947,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
             },350);
           }catch(e){}
         }
-        async function readResource(id, initialPage){const resource=resources.find(x=>rcId(x.title)===id);if(!resource)return;const src=resource.fileUrl||resource.fileData;if(!src){toast('Read is not available for this item');return}/* Guest reading unlimited */if(!consumeGuestPreview(resource))return;const signed=await fetchSignedUrl(resource,'preview');if(!signed&&isRemoteFile(src)){toast('Could not open this file right now.');return}bumpView(id);try{trackEvent('view',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('note_read',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('pdf_opened','success',{title:resource.title,type:resource.type,subject:resource.subject,semester:resource.sem,resource_id:resource.dbId||resource.id});}catch(_e){}if(typeof updateDynamicSeo==='function')updateDynamicSeo(`${resource.title} (${resource.subject||'BCA'}) | BCAPrime`);if(typeof updateStudentPresenceActivity==='function')updateStudentPresenceActivity('Reading: '+(resource.title||'Notes'));openReader(signed?{...resource,fileUrl:signed}:resource, initialPage)}
+        async function readResource(id, initialPage){const resource=resources.find(x=>rcId(x.title)===id);if(!resource)return;const src=resource.fileUrl||resource.fileData;if(!src){toast('Read is not available for this item');return}/* Guest reading unlimited */if(!consumeGuestPreview(resource))return;const signed=await fetchSignedUrl(resource,'preview');if(!signed&&isRemoteFile(src)){toast('Could not open this file right now.');return}bumpView(id);try{localStorage.setItem('bca-has-opened-note','true');}catch(_le){}try{trackEvent('view',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('note_read',{title:resource.title,type:resource.type,subject:resource.subject,sem:resource.sem});trackEvent('pdf_opened','success',{title:resource.title,type:resource.type,subject:resource.subject,semester:resource.sem,resource_id:resource.dbId||resource.id});}catch(_e){}if(typeof updateDynamicSeo==='function')updateDynamicSeo(`${resource.title} (${resource.subject||'BCA'}) | BCAPrime`);if(typeof updateStudentPresenceActivity==='function')updateStudentPresenceActivity('Reading: '+(resource.title||'Notes'));openReader(signed?{...resource,fileUrl:signed}:resource, initialPage)}
     /* ============================================================
        PrimeFinder Native Mobile UX Engine
        ============================================================ */
@@ -2769,6 +2769,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       renderAvatar();
       updateQrButtonVisibility();
       syncNotifyToggleState();
+      setTimeout(initRecentPeers, 500);
       setTimeout(function(){if(window.checkWhatsNew)window.checkWhatsNew()},900);
       setTimeout(function(){if(typeof checkLostFoundPendingClaims==='function')checkLostFoundPendingClaims()},1400);
       try{
@@ -8322,3 +8323,203 @@ if (document.readyState === 'loading') {
 } else {
   updateDynamicSeo();
 }
+
+/* ============================================================
+   Recently Joined Peers Strip Engine
+   ============================================================ */
+(function() {
+  const DISMISS_KEY   = 'bca-recent-peers-dismiss-count';
+  const HIDDEN_KEY    = 'bca-recent-peers-hidden';
+  const NOTE_KEY      = 'bca-has-opened-note';
+
+  /* ── helpers ─────────────────────────────────────────────── */
+  function _isGuest() {
+    try { return typeof isGuestMode === 'function' ? isGuestMode() : (sessionStorage.getItem('bca-guest-mode') === 'true' || !window.accountSession); } catch(e) { return true; }
+  }
+  function _uid() {
+    try { return typeof accountUid === 'function' ? accountUid() : ''; } catch(e) { return ''; }
+  }
+  function _timeAgo(iso) {
+    try {
+      if (typeof timeAgo === 'function') return timeAgo(iso);
+      const s = (Date.now() - new Date(iso).getTime()) / 1000;
+      if (s < 60) return 'just now';
+      if (s < 3600) return Math.floor(s / 60) + 'm ago';
+      if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+      return Math.floor(s / 86400) + 'd ago';
+    } catch(e) { return ''; }
+  }
+  function _collegeBadge(collegeId) {
+    try {
+      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.getCollegeBadgeData === 'function') {
+        return window.BCA_COLLEGES_MODULE.getCollegeBadgeData(collegeId) || { monogram: (collegeId||'').toUpperCase().slice(0,2), color: '#6366f1' };
+      }
+    } catch(e) {}
+    return { monogram: (collegeId||'').toUpperCase().slice(0,2) || '??', color: '#6366f1' };
+  }
+  function _collegeName(collegeId) {
+    try {
+      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.formatCollegeName === 'function') {
+        return window.BCA_COLLEGES_MODULE.formatCollegeName(collegeId) || collegeId || '';
+      }
+    } catch(e) {}
+    return collegeId || '';
+  }
+  function _escape(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── skeleton placeholders ───────────────────────────────── */
+  function showRecentPeersSkeletons() {
+    const strip = document.getElementById('recentPeersStrip');
+    if (!strip) return;
+    strip.innerHTML = [0,1,2].map(() => `
+      <div class="peer-card peer-card-skeleton">
+        <div class="peer-card-top">
+          <div class="peer-avatar-wrapper"><div class="bca-skeleton" style="width:44px;height:44px;border-radius:50%;flex-shrink:0"></div></div>
+          <div class="peer-student-meta" style="flex:1;gap:6px;display:flex;flex-direction:column">
+            <div class="bca-skeleton" style="height:13px;border-radius:6px;width:70%"></div>
+            <div class="bca-skeleton" style="height:11px;border-radius:6px;width:45%"></div>
+          </div>
+        </div>
+        <div class="peer-card-college-row" style="margin-top:8px;gap:6px;display:flex;align-items:center">
+          <div class="bca-skeleton" style="height:20px;width:34px;border-radius:6px"></div>
+          <div class="bca-skeleton" style="height:13px;border-radius:6px;flex:1"></div>
+        </div>
+      </div>`).join('');
+  }
+
+  /* ── render peer cards ───────────────────────────────────── */
+  function renderRecentPeers(peers) {
+    const strip = document.getElementById('recentPeersStrip');
+    if (!strip) return;
+    strip.innerHTML = peers.map(p => {
+      const badge = _collegeBadge(p.college);
+      const initials = (_escape(p.name)||'?').slice(0,2).toUpperCase();
+      const avatarHtml = p.avatar_url
+        ? `<img class="peer-avatar-img" src="${_escape(p.avatar_url)}" alt="${_escape(p.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+        : '';
+      const fallbackStyle = p.avatar_url ? 'display:none' : '';
+      return `
+        <div class="peer-card bca-pressable" role="listitem" tabindex="0">
+          <div class="peer-card-top">
+            <div class="peer-avatar-wrapper">
+              ${avatarHtml}
+              <div class="peer-avatar-fallback" style="background:${_escape(badge.color)};${fallbackStyle}">${initials}</div>
+            </div>
+            <div class="peer-student-meta">
+              <span class="peer-student-name">${_escape(p.name)}</span>
+              <span class="peer-time-ago">${_timeAgo(p.created_at)}</span>
+            </div>
+          </div>
+          <div class="peer-card-college-row">
+            <span class="peer-college-badge" style="background:${_escape(badge.color)}">${_escape(badge.monogram||initials)}</span>
+            <span class="peer-college-text">${_escape(_collegeName(p.college))}</span>
+            ${p.semester ? `<span class="peer-sem-badge">Sem ${_escape(String(p.semester))}</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+    // Init pressable on each card
+    if (window.BCA_UI && typeof window.BCA_UI.initPressable === 'function') {
+      strip.querySelectorAll('.bca-pressable').forEach(el => window.BCA_UI.initPressable(el));
+    }
+  }
+
+  /* ── dismiss function (global, referenced from HTML onclick) ─ */
+  function dismissRecentPeersStrip() {
+    const section = document.getElementById('recentPeersSection');
+    if (!_isGuest()) {
+      const count = parseInt(localStorage.getItem(DISMISS_KEY) || '0') + 1;
+      localStorage.setItem(DISMISS_KEY, String(count));
+      if (count >= 3) localStorage.setItem(HIDDEN_KEY, 'true');
+    }
+    if (section) {
+      section.style.transition = 'opacity 200ms ease, transform 200ms ease';
+      section.style.opacity = '0';
+      section.style.transform = 'translateY(-8px)';
+      setTimeout(() => { section.hidden = true; }, 220);
+    }
+    try { if (window.BCA_UI && typeof window.BCA_UI.triggerLightHaptic === 'function') window.BCA_UI.triggerLightHaptic(); } catch(e) {}
+  }
+  window.dismissRecentPeersStrip = dismissRecentPeersStrip;
+
+  /* ── main init ───────────────────────────────────────────── */
+  async function initRecentPeers() {
+    const section  = document.getElementById('recentPeersSection');
+    const strip    = document.getElementById('recentPeersStrip');
+    const dismissBtn = document.getElementById('recentPeersDismissBtn');
+    if (!section || !strip) return;
+
+    // 1. Permanently hidden check (signed-in users only)
+    if (!_isGuest() && localStorage.getItem(HIDDEN_KEY) === 'true') return;
+
+    // 2. Dismiss count check
+    if (!_isGuest()) {
+      const dcount = parseInt(localStorage.getItem(DISMISS_KEY) || '0');
+      if (dcount >= 3) { localStorage.setItem(HIDDEN_KEY, 'true'); return; }
+    }
+
+    // 3. 7-day lifecycle + note-opened (signed-in only)
+    if (!_isGuest()) {
+      try {
+        const createdAt = localStorage.getItem('bca-account-created-at') ||
+          (window.accountSession && window.accountSession.user && window.accountSession.user.created_at) || null;
+        if (createdAt) {
+          const daysSince = (Date.now() - new Date(createdAt).getTime()) / 86400000;
+          if (daysSince > 7 && localStorage.getItem(NOTE_KEY) === 'true') {
+            localStorage.setItem(HIDDEN_KEY, 'true');
+            return;
+          }
+        }
+      } catch(e) {}
+    }
+
+    // 4. Check global app_settings toggle
+    if (!window.supabaseClient) return;
+    try {
+      const { data: setting } = await window.supabaseClient
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'recent_joins_enabled')
+        .maybeSingle();
+      // If setting exists and is explicitly false, hide
+      if (setting && (setting.value === false || setting.value === 'false')) return;
+    } catch(e) { /* network error — show strip optimistically */ }
+
+    // 5. Show skeletons while loading
+    section.hidden = false;
+    showRecentPeersSkeletons();
+
+    // 6. Show dismiss button only for signed-in users
+    if (dismissBtn) dismissBtn.hidden = _isGuest();
+
+    // 7. Fetch peers
+    let peers = [];
+    try {
+      const { data } = await window.supabaseClient
+        .from('user_profiles')
+        .select('uid,name,avatar_url,college,semester,created_at')
+        .eq('show_in_recent_joins', true)
+        .not('college', 'is', null)
+        .not('name', 'is', null)
+        .neq('college', '')
+        .neq('name', '')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      peers = data || [];
+    } catch(e) { section.hidden = true; return; }
+
+    // 8. Exclude self
+    const myUid = _uid();
+    if (myUid) peers = peers.filter(p => p.uid !== myUid);
+
+    // 9. No peers → hide
+    if (!peers.length) { section.hidden = true; return; }
+
+    // 10. Render
+    renderRecentPeers(peers);
+    section.hidden = false;
+  }
+
+  window.initRecentPeers = initRecentPeers;
+})();

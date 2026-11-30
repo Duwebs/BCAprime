@@ -229,7 +229,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="tailwind.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=91">
+  <link rel="stylesheet" href="styles.css?v=92">
   <link rel="stylesheet" href="ui/ui.css">
   <link rel="stylesheet" href="mocktest.css?v=8">
   <link rel="stylesheet" href="codelab.css?v=25">
@@ -784,6 +784,25 @@
             <span class="qa-card-title">Lost &amp; found</span>
           </div>
         </button>
+      </div>
+
+      <!-- Recently Joined Peers Horizontal Scroll Strip -->
+      <div class="recent-peers-section" id="recentPeersSection" aria-label="Recently joined peers" hidden>
+        <div class="recent-peers-header">
+          <div class="recent-peers-header-left">
+            <h2 class="recent-peers-title">Recently Joined Peers</h2>
+            <span class="recent-peers-live-pill">
+              <span class="recent-peers-live-dot"></span>
+              <span>Live</span>
+            </span>
+          </div>
+          <button type="button" class="recent-peers-dismiss-btn bca-pressable" id="recentPeersDismissBtn" onclick="dismissRecentPeersStrip()" aria-label="Dismiss recently joined peers" title="Dismiss" hidden>
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="recent-peers-strip" id="recentPeersStrip" role="region" aria-label="Recently onboarded students">
+          <!-- Populated dynamically via renderRecentPeers() -->
+        </div>
       </div>
     </section>
 
@@ -2703,7 +2722,7 @@
   }</script>
   <script type="module" src="ui/index.js"></script>
   <script src="whats-new.js?v=21"></script>
-  <script src="app.js?v=91"></script>
+  <script src="app.js?v=92"></script>
   <script src="mocktest.js?v=8"></script>
   <script src="notifications.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>

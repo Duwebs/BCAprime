@@ -2049,6 +2049,7 @@ function switchTab(tab) {
   if (tab === 'subjects') { if (!$('subjectCollege').options.length) populateSubjectFilters(); renderSubjects(); }
   if (tab === 'quizzes') loadAdminQuizzes();
   if (tab === 'users') loadUserStats();
+  if (tab === 'users') loadRecentJoinsMasterSetting();
 
   initAdminPressables();
 }
@@ -3827,6 +3828,7 @@ function deduplicateStudentProfiles(rawProfiles) {
       avatar_url: p.avatar_url || '',
       is_admin: Boolean(p.is_admin || (rawEmail && rawEmail.includes('admin@bcaprime'))),
       can_download: p.can_download !== false,
+      show_in_recent_joins: p.show_in_recent_joins !== false,
       is_email_verified: Boolean(p.is_email_verified),
       created_at: p.created_at || p.updated_at || new Date().toISOString(),
       updated_at: p.updated_at || p.created_at || new Date().toISOString()
@@ -4452,6 +4454,13 @@ async function openStudentAdminProfile(uid) {
         </button>
       </div>
 
+      <div class="student-toggle-row">
+        <span><i class="fa-solid fa-eye" style="color:${student.show_in_recent_joins !== false ? 'var(--good)' : 'var(--muted)'};margin-right:8px"></i> Show in Recently Joined Peers</span>
+        <button class="button bca-pressable" onclick="toggleRecentJoinVisibility('${student.uid}', ${student.show_in_recent_joins !== false})" style="min-height:36px;font-size:12px;padding:0 12px">
+          ${student.show_in_recent_joins !== false ? '<i class="fa-solid fa-eye-slash"></i> Hide' : '<i class="fa-solid fa-eye"></i> Show'}
+        </button>
+      </div>
+
       <!-- Shortcut to Full Telemetry in BCAPrime Stats -->
       <a href="../analytics/index.html?student=${encodeURIComponent(student.uid)}" target="_blank" class="adm-telemetry-btn bca-pressable" style="margin-top:6px">
         <i class="fa-solid fa-chart-line"></i>
@@ -4911,3 +4920,75 @@ async function triggerTestAdminBotAlert() {
   }
 }
 window.triggerTestAdminBotAlert = triggerTestAdminBotAlert;
+
+/* ============================================================
+   Recently Joined Peers Strip — Admin Controls
+   ============================================================ */
+
+async function loadRecentJoinsMasterSetting() {
+  if (!adminSupabaseClient) return;
+  try {
+    const { data } = await adminSupabaseClient
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'recent_joins_enabled')
+      .maybeSingle();
+    const enabled = data ? (data.value === true || data.value === 'true') : true;
+    const toggle = document.getElementById('recentJoinsMasterToggle');
+    const status = document.getElementById('recentJoinsMasterStatus');
+    if (toggle) toggle.checked = enabled;
+    if (status) status.textContent = enabled
+      ? 'Strip is VISIBLE for all users.'
+      : 'Strip is HIDDEN for all users.';
+  } catch(e) {
+    const status = document.getElementById('recentJoinsMasterStatus');
+    if (status) status.textContent = 'Could not load setting.';
+  }
+}
+window.loadRecentJoinsMasterSetting = loadRecentJoinsMasterSetting;
+
+async function updateRecentJoinsGlobalSetting(enabled) {
+  if (!adminSupabaseClient) return;
+  try {
+    const { error } = await adminSupabaseClient
+      .from('app_settings')
+      .upsert({
+        key: 'recent_joins_enabled',
+        value: enabled,
+        updated_at: new Date().toISOString(),
+        updated_by: window.currentAdminEmail || 'admin'
+      }, { onConflict: 'key' });
+    if (error) throw error;
+    const status = document.getElementById('recentJoinsMasterStatus');
+    if (status) status.textContent = enabled
+      ? 'Strip is VISIBLE for all users.'
+      : 'Strip is HIDDEN for all users.';
+    showAdminToast(`Recently Joined Peers strip ${enabled ? 'enabled' : 'disabled'} globally ✓`, 'success');
+  } catch(err) {
+    showAdminToast('Failed to update setting: ' + (err.message || 'Error'), 'error');
+    // Revert toggle
+    const toggle = document.getElementById('recentJoinsMasterToggle');
+    if (toggle) toggle.checked = !enabled;
+  }
+}
+window.updateRecentJoinsGlobalSetting = updateRecentJoinsGlobalSetting;
+
+async function toggleRecentJoinVisibility(uid, currentVal) {
+  if (!adminSupabaseClient || !uid) return;
+  const newVal = !currentVal;
+  try {
+    const { error } = await adminSupabaseClient
+      .from('user_profiles')
+      .update({ show_in_recent_joins: newVal })
+      .eq('uid', uid);
+    if (error) throw error;
+    // Update in-memory list
+    const s = (window.allStudentsList || []).find(x => x.uid === uid);
+    if (s) s.show_in_recent_joins = newVal;
+    showAdminToast(`Student ${newVal ? 'shown in' : 'hidden from'} Recent Peers strip ✓`, 'success');
+    openStudentAdminProfile(uid); // refresh modal
+  } catch(err) {
+    showAdminToast('Failed: ' + (err.message || 'Error'), 'error');
+  }
+}
+window.toggleRecentJoinVisibility = toggleRecentJoinVisibility;
