@@ -8328,50 +8328,118 @@ if (document.readyState === 'loading') {
    Recently Joined Peers Strip Engine
    ============================================================ */
 (function() {
-  const DISMISS_KEY   = 'bca-recent-peers-dismiss-count';
-  const HIDDEN_KEY    = 'bca-recent-peers-hidden';
-  const NOTE_KEY      = 'bca-has-opened-note';
+  const DISMISS_KEY   = "bca-recent-peers-dismiss-count";
+  const HIDDEN_KEY    = "bca-recent-peers-hidden";
+  const NOTE_KEY      = "bca-has-opened-note";
 
   /* ── helpers ─────────────────────────────────────────────── */
+  function _normalizeStr(s) {
+    return String(s || "").trim().toLowerCase();
+  }
+
   function _isGuest() {
-    try { return typeof isGuestMode === 'function' ? isGuestMode() : (sessionStorage.getItem('bca-guest-mode') === 'true' || !window.accountSession); } catch(e) { return true; }
-  }
-  function _uid() {
-    try { return typeof accountUid === 'function' ? accountUid() : ''; } catch(e) { return ''; }
-  }
-  function _timeAgo(iso) {
     try {
-      if (typeof timeAgo === 'function') return timeAgo(iso);
-      const s = (Date.now() - new Date(iso).getTime()) / 1000;
-      if (s < 60) return 'just now';
-      if (s < 3600) return Math.floor(s / 60) + 'm ago';
-      if (s < 86400) return Math.floor(s / 3600) + 'h ago';
-      return Math.floor(s / 86400) + 'd ago';
-    } catch(e) { return ''; }
+      return typeof isGuestMode === "function" ? isGuestMode() : (sessionStorage.getItem("bca-guest-mode") === "true" || !window.accountSession);
+    } catch(e) {
+      return true;
+    }
   }
+
+  function _getCurrentUserIdentity() {
+    const uids = new Set();
+    const emails = new Set();
+    const names = new Set();
+
+    try {
+      if (typeof accountUid === "function") {
+        const u = accountUid();
+        if (u) uids.add(String(u).trim());
+      }
+    } catch(e) {}
+
+    let session = null;
+    try {
+      session = window.accountSession || (typeof accountSession !== "undefined" ? accountSession : null);
+    } catch(e) {}
+
+    if (session) {
+      if (session.uid) uids.add(String(session.uid).trim());
+      if (session.id) uids.add(String(session.id).trim());
+      if (session.user_id) uids.add(String(session.user_id).trim());
+
+      if (session.email) emails.add(_normalizeStr(session.email));
+      if (session.user_metadata && session.user_metadata.email) emails.add(_normalizeStr(session.user_metadata.email));
+
+      if (session.displayName) names.add(_normalizeStr(session.displayName));
+      if (session.name) names.add(_normalizeStr(session.name));
+      if (session.display_name) names.add(_normalizeStr(session.display_name));
+      if (session.user_metadata && session.user_metadata.full_name) names.add(_normalizeStr(session.user_metadata.full_name));
+      if (session.user_metadata && session.user_metadata.name) names.add(_normalizeStr(session.user_metadata.name));
+    }
+
+    try {
+      const profCache = JSON.parse(localStorage.getItem("bca-profile-cache") || "{}");
+      if (profCache.email) emails.add(_normalizeStr(profCache.email));
+      if (profCache.name) names.add(_normalizeStr(profCache.name));
+    } catch(e) {}
+
+    try {
+      const uName = localStorage.getItem("bca-username");
+      if (uName) names.add(_normalizeStr(uName));
+    } catch(e) {}
+
+    try {
+      const domName = document.getElementById("profileIdName")?.textContent;
+      if (domName && domName.trim().toLowerCase() !== "guest") names.add(_normalizeStr(domName));
+      const domMail = document.getElementById("profileIdMail")?.textContent;
+      if (domMail && !domMail.toLowerCase().includes("guest") && domMail.includes("@")) emails.add(_normalizeStr(domMail));
+    } catch(e) {}
+
+    // If guest mode flag is explicitly true and no session/token/cache, guest
+    const guestFlag = sessionStorage.getItem("bca-guest-mode") === "true";
+    const hasAuth = !guestFlag && (uids.size > 0 || emails.size > 0 || names.size > 0);
+    return { uids, emails, names, hasAuth };
+  }
+
+  function _isSelfPeer(peer, ident) {
+    if (!ident || !ident.hasAuth) return false;
+    const pUid = String(peer.uid || peer.id || peer.user_id || "").trim();
+    if (pUid && ident.uids.has(pUid)) return true;
+
+    const pEmail = _normalizeStr(peer.email);
+    if (pEmail && ident.emails.has(pEmail)) return true;
+
+    const pName = _normalizeStr(peer.name || peer.display_name);
+    if (pName && ident.names.has(pName)) return true;
+
+    return false;
+  }
+
   function _collegeBadge(collegeId) {
     try {
-      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.getCollegeBadgeData === 'function') {
-        return window.BCA_COLLEGES_MODULE.getCollegeBadgeData(collegeId) || { monogram: (collegeId||'').toUpperCase().slice(0,2), color: '#6366f1' };
+      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.getCollegeBadgeData === "function") {
+        return window.BCA_COLLEGES_MODULE.getCollegeBadgeData(collegeId) || { monogram: (collegeId||"").toUpperCase().slice(0,2), color: "#6366f1" };
       }
     } catch(e) {}
-    return { monogram: (collegeId||'').toUpperCase().slice(0,2) || '??', color: '#6366f1' };
+    return { monogram: (collegeId||"").toUpperCase().slice(0,2) || "??", color: "#6366f1" };
   }
+
   function _collegeName(collegeId) {
     try {
-      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.formatCollegeName === 'function') {
-        return window.BCA_COLLEGES_MODULE.formatCollegeName(collegeId) || collegeId || '';
+      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.formatCollegeName === "function") {
+        return window.BCA_COLLEGES_MODULE.formatCollegeName(collegeId) || collegeId || "";
       }
     } catch(e) {}
-    return collegeId || '';
+    return collegeId || "";
   }
+
   function _escape(s) {
-    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
 
   /* ── skeleton placeholders ───────────────────────────────── */
   function showRecentPeersSkeletons() {
-    const strip = document.getElementById('recentPeersStrip');
+    const strip = document.getElementById("recentPeersStrip");
     if (!strip) return;
     strip.innerHTML = [0,1,2].map(() => `
       <div class="peer-card peer-card-skeleton">
@@ -8386,17 +8454,17 @@ if (document.readyState === 'loading') {
           <div class="bca-skeleton" style="height:20px;width:34px;border-radius:6px"></div>
           <div class="bca-skeleton" style="height:13px;border-radius:6px;flex:1"></div>
         </div>
-      </div>`).join('');
+      </div>`).join("");
   }
 
   /* ── build one peer card HTML (no timestamp) ────────────── */
   function _buildPeerCard(p) {
     const badge = _collegeBadge(p.college);
-    const initials = (_escape(p.name)||'?').slice(0,2).toUpperCase();
+    const initials = (_escape(p.name)||"??").slice(0,2).toUpperCase();
     const avatarHtml = p.avatar_url
-      ? `<img class="peer-avatar-img" src="${_escape(p.avatar_url)}" alt="${_escape(p.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
-      : '';
-    const fallbackStyle = p.avatar_url ? 'display:none' : '';
+      ? `<img class="peer-avatar-img" src="${_escape(p.avatar_url)}" alt="${_escape(p.name)}" loading="lazy" onerror="this.style.display=none;this.nextElementSibling.style.display=flex">`
+      : "";
+    const fallbackStyle = p.avatar_url ? "display:none" : "";
     return `
       <div class="peer-card bca-pressable" role="listitem" tabindex="0">
         <div class="peer-card-top">
@@ -8411,81 +8479,185 @@ if (document.readyState === 'loading') {
         <div class="peer-card-college-row">
           <span class="peer-college-badge" style="background:${_escape(badge.color)}">${_escape(badge.monogram||initials)}</span>
           <span class="peer-college-text">${_escape(_collegeName(p.college))}</span>
-          ${p.semester ? `<span class="peer-sem-badge">Sem ${_escape(String(p.semester))}</span>` : ''}
+          ${p.semester ? `<span class="peer-sem-badge">Sem ${_escape(String(p.semester))}</span>` : ""}
         </div>
       </div>`;
   }
 
-  /* ── marquee loop state ──────────────────────────────────── */
-  let _marqueeRAF   = null;
-  let _marqueePaused = false;
-  let _marqueeOffset = 0;
-  let _marqueeTrack  = null;
-  const MARQUEE_SPEED = 0.5; // px per frame (~30px/s at 60fps)
+  /* ── marquee loop state & touch/drag gesture handling ─────── */
+  let _marqueeRAF      = null;
+  let _marqueePaused   = false;
+  let _marqueeOffset   = 0;
+  let _marqueeTrack    = null;
+  let _resumeTimer     = null;
+  let _isDragging      = false;
+  let _startX          = 0;
+  let _dragMoved       = false;
+
+  const MARQUEE_SPEED  = 0.95; // px per frame (~57px/s at 60fps, noticeably smooth and lively)
 
   function _stopMarquee() {
     if (_marqueeRAF) { cancelAnimationFrame(_marqueeRAF); _marqueeRAF = null; }
   }
 
+  function _applyTransform() {
+    if (!_marqueeTrack) return;
+    const halfW = _marqueeTrack.scrollWidth / 2;
+    if (halfW > 0) {
+      while (_marqueeOffset < 0) _marqueeOffset += halfW;
+      while (_marqueeOffset >= halfW) _marqueeOffset -= halfW;
+    }
+    _marqueeTrack.style.transform = "translateX(-" + _marqueeOffset + "px)";
+  }
+
   function _startMarquee() {
     _stopMarquee();
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return; // respect reduced motion — static strip only
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
 
     function step() {
       if (!_marqueeTrack || !_marqueeTrack.isConnected) { _stopMarquee(); return; }
-      if (!_marqueePaused) {
+      if (!_marqueePaused && !_isDragging) {
         const halfW = _marqueeTrack.scrollWidth / 2;
-        if (halfW <= 0) { _marqueeRAF = requestAnimationFrame(step); return; }
-        _marqueeOffset += MARQUEE_SPEED;
-        if (_marqueeOffset >= halfW) _marqueeOffset -= halfW; // seamless wrap
-        _marqueeTrack.style.transform = `translateX(-${_marqueeOffset}px)`;
+        if (halfW > 0) {
+          _marqueeOffset += MARQUEE_SPEED;
+          while (_marqueeOffset >= halfW) _marqueeOffset -= halfW;
+          while (_marqueeOffset < 0) _marqueeOffset += halfW;
+          _marqueeTrack.style.transform = "translateX(-" + _marqueeOffset + "px)";
+        }
       }
       _marqueeRAF = requestAnimationFrame(step);
     }
     _marqueeRAF = requestAnimationFrame(step);
   }
 
+  function _pauseMarquee() {
+    _marqueePaused = true;
+    if (_resumeTimer) { clearTimeout(_resumeTimer); _resumeTimer = null; }
+  }
+
+  function _scheduleResume(delayMs = 1500) {
+    if (_resumeTimer) clearTimeout(_resumeTimer);
+    _resumeTimer = setTimeout(() => {
+      _marqueePaused = false;
+      _resumeTimer = null;
+    }, delayMs);
+  }
+
   /* ── render peer cards with infinite loop ────────────────── */
   function renderRecentPeers(peers) {
-    const strip = document.getElementById('recentPeersStrip');
+    const strip = document.getElementById("recentPeersStrip");
     if (!strip) return;
 
     _stopMarquee();
     _marqueeOffset = 0;
+    if (_resumeTimer) { clearTimeout(_resumeTimer); _resumeTimer = null; }
+    _marqueePaused = false;
+    _isDragging = false;
 
-    // Build cards HTML (no timestamps)
-    const cardsHtml = peers.map(_buildPeerCard).join('');
-
-    // Wrap in a marquee track div; duplicate cards for seamless loop
-    // Only duplicate if enough cards to fill strip (≥3 cards)
-    const needsLoop = peers.length >= 3;
-    strip.innerHTML = `<div class="peer-marquee-track">${cardsHtml}${needsLoop ? cardsHtml : ''}</div>`;
-    _marqueeTrack = strip.querySelector('.peer-marquee-track');
-
-    // Init pressable on originals + clones
-    if (window.BCA_UI && typeof window.BCA_UI.initPressable === 'function') {
-      strip.querySelectorAll('.bca-pressable').forEach(el => window.BCA_UI.initPressable(el));
+    // Filter out active logged in user strictly
+    const ident = _getCurrentUserIdentity();
+    const filteredPeers = peers.filter(p => !_isSelfPeer(p, ident));
+    if (!filteredPeers.length) {
+      const section = document.getElementById("recentPeersSection");
+      if (section) section.hidden = true;
+      return;
     }
 
-    // Pause on hover / touch
-    strip.addEventListener('pointerenter', () => { _marqueePaused = true; }, { passive: true });
-    strip.addEventListener('pointerleave', () => { _marqueePaused = false; }, { passive: true });
-    strip.addEventListener('touchstart',   () => { _marqueePaused = true; }, { passive: true });
-    strip.addEventListener('touchend',     () => { setTimeout(() => { _marqueePaused = false; }, 800); }, { passive: true });
+    const cardsHtml = filteredPeers.map(_buildPeerCard).join("");
+    const needsLoop = filteredPeers.length >= 2;
+    strip.innerHTML = `<div class="peer-marquee-track">${cardsHtml}${needsLoop ? cardsHtml : ""}</div>`;
+    _marqueeTrack = strip.querySelector(".peer-marquee-track");
+
+    // Init pressable on cards
+    if (window.BCA_UI && typeof window.BCA_UI.initPressable === "function") {
+      strip.querySelectorAll(".bca-pressable").forEach(el => window.BCA_UI.initPressable(el));
+    }
+
+    // Attach gestures to strip
+    _bindInteractions(strip);
 
     _startMarquee();
   }
 
+  /* ── gesture & interaction bindings ──────────────────────── */
+  function _bindInteractions(strip) {
+    // 1. Pointer / Hover events (Desktop)
+    strip.addEventListener("pointerenter", () => {
+      _pauseMarquee();
+    }, { passive: true });
+
+    strip.addEventListener("pointerleave", () => {
+      if (!_isDragging) _scheduleResume(1500);
+    }, { passive: true });
+
+    // 2. Touch / Drag gesture events (Mobile & Pointer)
+    strip.addEventListener("touchstart", (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      _pauseMarquee();
+      _isDragging = true;
+      _dragMoved = false;
+      _startX = e.touches[0].clientX;
+    }, { passive: true });
+
+    strip.addEventListener("touchmove", (e) => {
+      if (!_isDragging || !e.touches || !e.touches[0]) return;
+      const currentX = e.touches[0].clientX;
+      const diffX = _startX - currentX;
+      _startX = currentX;
+      _dragMoved = true;
+      _marqueeOffset += diffX;
+      _applyTransform();
+    }, { passive: true });
+
+    const endTouch = () => {
+      if (_isDragging) {
+        _isDragging = false;
+        _scheduleResume(1500);
+      }
+    };
+    strip.addEventListener("touchend", endTouch, { passive: true });
+    strip.addEventListener("touchcancel", endTouch, { passive: true });
+
+    // 3. Pointer drag support (Mouse drag on desktop/tablet)
+    strip.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      _pauseMarquee();
+      _isDragging = true;
+      _dragMoved = false;
+      _startX = e.clientX;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!_isDragging) return;
+      const currentX = e.clientX;
+      const diffX = _startX - currentX;
+      _startX = currentX;
+      _dragMoved = true;
+      _marqueeOffset += diffX;
+      _applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (_isDragging) {
+        _isDragging = false;
+        _scheduleResume(1500);
+      }
+    });
+  }
+
   /* ── live refresh: re-render with new peers without breaking loop ── */
   function _refreshPeers(newPeers) {
-    const myUid = _uid();
-    if (myUid) newPeers = newPeers.filter(p => p.uid !== myUid);
-    if (!newPeers.length) return;
-    // Preserve current offset smoothly
+    const ident = _getCurrentUserIdentity();
+    const filtered = (newPeers || []).filter(p => !_isSelfPeer(p, ident));
+    if (!filtered.length) {
+      const section = document.getElementById("recentPeersSection");
+      if (section) section.hidden = true;
+      return;
+    }
     const prevOffset = _marqueeOffset;
-    renderRecentPeers(newPeers);
-    _marqueeOffset = prevOffset; // restore so it doesn't jump
+    renderRecentPeers(filtered);
+    _marqueeOffset = prevOffset;
     _stopMarquee();
     _startMarquee();
   }
@@ -8493,47 +8665,49 @@ if (document.readyState === 'loading') {
 
   /* ── dismiss function (global, referenced from HTML onclick) ─ */
   function dismissRecentPeersStrip() {
-    const section = document.getElementById('recentPeersSection');
+    const section = document.getElementById("recentPeersSection");
     if (!_isGuest()) {
-      const count = parseInt(localStorage.getItem(DISMISS_KEY) || '0') + 1;
+      const count = parseInt(localStorage.getItem(DISMISS_KEY) || "0") + 1;
       localStorage.setItem(DISMISS_KEY, String(count));
-      if (count >= 3) localStorage.setItem(HIDDEN_KEY, 'true');
+      if (count >= 3) localStorage.setItem(HIDDEN_KEY, "true");
     }
     if (section) {
-      section.style.transition = 'opacity 200ms ease, transform 200ms ease';
-      section.style.opacity = '0';
-      section.style.transform = 'translateY(-8px)';
+      section.style.transition = "opacity 200ms ease, transform 200ms ease";
+      section.style.opacity = "0";
+      section.style.transform = "translateY(-8px)";
       setTimeout(() => { section.hidden = true; }, 220);
     }
-    try { if (window.BCA_UI && typeof window.BCA_UI.triggerLightHaptic === 'function') window.BCA_UI.triggerLightHaptic(); } catch(e) {}
+    try {
+      if (window.BCA_UI && typeof window.BCA_UI.triggerLightHaptic === "function") window.BCA_UI.triggerLightHaptic();
+    } catch(e) {}
   }
   window.dismissRecentPeersStrip = dismissRecentPeersStrip;
 
   /* ── main init ───────────────────────────────────────────── */
   async function initRecentPeers() {
-    const section  = document.getElementById('recentPeersSection');
-    const strip    = document.getElementById('recentPeersStrip');
-    const dismissBtn = document.getElementById('recentPeersDismissBtn');
+    const section  = document.getElementById("recentPeersSection");
+    const strip    = document.getElementById("recentPeersStrip");
+    const dismissBtn = document.getElementById("recentPeersDismissBtn");
     if (!section || !strip) return;
 
     // 1. Permanently hidden check (signed-in users only)
-    if (!_isGuest() && localStorage.getItem(HIDDEN_KEY) === 'true') return;
+    if (!_isGuest() && localStorage.getItem(HIDDEN_KEY) === "true") return;
 
     // 2. Dismiss count check
     if (!_isGuest()) {
-      const dcount = parseInt(localStorage.getItem(DISMISS_KEY) || '0');
-      if (dcount >= 3) { localStorage.setItem(HIDDEN_KEY, 'true'); return; }
+      const dcount = parseInt(localStorage.getItem(DISMISS_KEY) || "0");
+      if (dcount >= 3) { localStorage.setItem(HIDDEN_KEY, "true"); return; }
     }
 
     // 3. 7-day lifecycle + note-opened (signed-in only)
     if (!_isGuest()) {
       try {
-        const createdAt = localStorage.getItem('bca-account-created-at') ||
+        const createdAt = localStorage.getItem("bca-account-created-at") ||
           (window.accountSession && window.accountSession.user && window.accountSession.user.created_at) || null;
         if (createdAt) {
           const daysSince = (Date.now() - new Date(createdAt).getTime()) / 86400000;
-          if (daysSince > 7 && localStorage.getItem(NOTE_KEY) === 'true') {
-            localStorage.setItem(HIDDEN_KEY, 'true');
+          if (daysSince > 7 && localStorage.getItem(NOTE_KEY) === "true") {
+            localStorage.setItem(HIDDEN_KEY, "true");
             return;
           }
         }
@@ -8544,13 +8718,12 @@ if (document.readyState === 'loading') {
     if (!window.supabaseClient) return;
     try {
       const { data: setting } = await window.supabaseClient
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'recent_joins_enabled')
+        .from("app_settings")
+        .select("value")
+        .eq("key", "recent_joins_enabled")
         .maybeSingle();
-      // If setting exists and is explicitly false, hide
-      if (setting && (setting.value === false || setting.value === 'false')) return;
-    } catch(e) { /* network error — show strip optimistically */ }
+      if (setting && (setting.value === false || setting.value === "false")) return;
+    } catch(e) {}
 
     // 5. Show skeletons while loading
     section.hidden = false;
@@ -8563,55 +8736,53 @@ if (document.readyState === 'loading') {
     let peers = [];
     try {
       const { data } = await window.supabaseClient
-        .from('user_profiles')
-        .select('uid,name,avatar_url,college,semester,created_at')
-        .eq('show_in_recent_joins', true)
-        .not('college', 'is', null)
-        .not('name', 'is', null)
-        .neq('college', '')
-        .neq('name', '')
-        .order('created_at', { ascending: false })
+        .from("user_profiles")
+        .select("uid,email,name,avatar_url,college,semester,created_at")
+        .eq("show_in_recent_joins", true)
+        .not("college", "is", null)
+        .not("name", "is", null)
+        .neq("college", "")
+        .neq("name", "")
+        .order("created_at", { ascending: false })
         .limit(20);
       peers = data || [];
     } catch(e) { section.hidden = true; return; }
 
-    // 8. Exclude self
-    const myUid = _uid();
-    if (myUid) peers = peers.filter(p => p.uid !== myUid);
+    // 8. Exclude self reliably
+    const ident = _getCurrentUserIdentity();
+    const filteredPeers = peers.filter(p => !_isSelfPeer(p, ident));
 
     // 9. No peers → hide
-    if (!peers.length) { section.hidden = true; return; }
+    if (!filteredPeers.length) { section.hidden = true; return; }
 
     // 10. Render + start loop
-    renderRecentPeers(peers);
+    renderRecentPeers(filteredPeers);
     section.hidden = false;
 
     // 11. Supabase Realtime — auto-refresh strip when new user joins
     try {
       if (window.supabaseClient && window.supabaseClient.channel) {
-        // Remove any old channel first
         if (window._recentPeersChannel) {
           window.supabaseClient.removeChannel(window._recentPeersChannel);
         }
         window._recentPeersChannel = window.supabaseClient
-          .channel('recent-peers-live')
-          .on('postgres_changes', {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'user_profiles',
-            filter: 'show_in_recent_joins=eq.true'
+          .channel("recent-peers-live")
+          .on("postgres_changes", {
+            event: "INSERT",
+            schema: "public",
+            table: "user_profiles",
+            filter: "show_in_recent_joins=eq.true"
           }, async () => {
-            // Re-fetch and refresh strip seamlessly
             try {
               const { data: fresh } = await window.supabaseClient
-                .from('user_profiles')
-                .select('uid,name,avatar_url,college,semester,created_at')
-                .eq('show_in_recent_joins', true)
-                .not('college', 'is', null)
-                .not('name', 'is', null)
-                .neq('college', '')
-                .neq('name', '')
-                .order('created_at', { ascending: false })
+                .from("user_profiles")
+                .select("uid,email,name,avatar_url,college,semester,created_at")
+                .eq("show_in_recent_joins", true)
+                .not("college", "is", null)
+                .not("name", "is", null)
+                .neq("college", "")
+                .neq("name", "")
+                .order("created_at", { ascending: false })
                 .limit(20);
               if (fresh && fresh.length) window._refreshRecentPeers(fresh);
             } catch(e) {}
