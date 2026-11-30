@@ -3691,9 +3691,8 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         if(camBadge){ camBadge.hidden=false; camBadge.style.display='flex'; }
         if(edBtn){ edBtn.hidden=false; edBtn.style.display=''; edBtn.onclick=openEditProfileModal; }
         if(avWrap){ avWrap.onclick=openEditProfileModal; avWrap.style.cursor='pointer'; }
-        const passRow = $('profilePasskeysRow');
-        const passDiv = $('profilePasskeysDivider');
-        const passGroup = $('settingsPasskeysGroup');
+        const passRow = $('settingsPasskeysRow');
+        const passDiv = $('settingsPasskeysDivider');
         const showPasskeys = isPasskeySupportedOnDevice();
         if(passRow) {
           passRow.hidden = !showPasskeys;
@@ -3703,10 +3702,6 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
           passDiv.hidden = !showPasskeys;
           passDiv.style.setProperty('display', showPasskeys ? 'block' : 'none');
         }
-        if(passGroup) {
-          passGroup.hidden = !showPasskeys;
-          passGroup.style.setProperty('display', showPasskeys ? 'block' : 'none');
-        }
       }else{
         if(footLabel) footLabel.textContent='Browsing as';
         if(footEmail) footEmail.textContent='Guest mode';
@@ -3715,9 +3710,8 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         if(camBadge){ camBadge.hidden=true; camBadge.style.display='none'; }
         if(edBtn){ edBtn.hidden=true; edBtn.style.display='none'; }
         if(avWrap){ avWrap.onclick=()=>openSignUpPage('Sign up or log in to customize your profile.'); avWrap.style.cursor='pointer'; }
-        const passRow = $('profilePasskeysRow');
-        const passDiv = $('profilePasskeysDivider');
-        const passGroup = $('settingsPasskeysGroup');
+        const passRow = $('settingsPasskeysRow');
+        const passDiv = $('settingsPasskeysDivider');
         if(passRow) {
           passRow.hidden = true;
           passRow.style.setProperty('display', 'none');
@@ -3725,10 +3719,6 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         if(passDiv) {
           passDiv.hidden = true;
           passDiv.style.setProperty('display', 'none');
-        }
-        if(passGroup) {
-          passGroup.hidden = true;
-          passGroup.style.setProperty('display', 'none');
         }
       }
     }
@@ -5435,12 +5425,44 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     }
     function closeUploadSuccess(){const overlay=$('uploadSuccess');if(overlay)overlay.classList.remove('open')}
     window.closeUploadSuccess=closeUploadSuccess;
+    async function clearReadingHistory(){
+      if(!confirm("Clear continue reading history? This will remove all your in-progress reading items without resetting your account or preferences.")) return;
+      try {
+        const uid = accountUid();
+        const key = getReadingProgressStorageKey(uid);
+        localStorage.removeItem(key);
+        localStorage.removeItem("bcaprime_continue_reading_guest");
+        if(uid && supabaseClient) {
+          try {
+            await supabaseClient.from("user_reading_progress").delete().eq("user_id", uid);
+          } catch(e) {
+            console.warn("[BCAPrime] clearReadingHistory cloud delete:", e);
+          }
+        }
+        if(typeof resetContinueReadingState === "function") {
+          resetContinueReadingState();
+        }
+        if(window.BCA_UI && typeof window.BCA_UI.triggerLightHaptic === "function") {
+          window.BCA_UI.triggerLightHaptic(10);
+        }
+        if(window.BCA_UI && typeof window.BCA_UI.showToast === "function") {
+          window.BCA_UI.showToast("Reading history cleared ✓", "success");
+        } else if(typeof toast === "function") {
+          toast("Reading history cleared ✓");
+        }
+      } catch(err) {
+        console.error("[BCAPrime] clearReadingHistory error:", err);
+      }
+    }
+    window.clearReadingHistory = clearReadingHistory;
+
     function resetPreferences(){
-      if(!confirm('Reset all preferences? This clears saved items, your uploads list, college and theme on this device.'))return;
-      const keys=['bca-onboarded','bca-tour-seen','bca-college','bca-sem','bca-profile-sem','bca-enrolled-sem','bca-default-sem','bca-saved','bca-custom-colleges','bca-uploads','bca-theme','bca-theme-manual'];
+      if(!confirm("Reset all preferences? This clears saved items, your uploads list, college and theme on this device.")) return;
+      const keys=["bca-onboarded","bca-tour-seen","bca-college","bca-sem","bca-profile-sem","bca-enrolled-sem","bca-default-sem","bca-saved","bca-custom-colleges","bca-uploads","bca-theme","bca-theme-manual"];
       keys.forEach(key=>localStorage.removeItem(key));
       location.reload();
     }
+    window.resetPreferences = resetPreferences;
     function toast(message){const node=document.createElement('div');node.className='toast';node.textContent=message;$('toastRoot').append(node);setTimeout(()=>node.remove(),2300)}
     /* HTML escaping — user-supplied strings (college/subject names etc.) ko
        innerHTML me daalne se pehle escape karo, warna XSS possible hai */

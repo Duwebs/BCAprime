@@ -229,7 +229,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="tailwind.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=94">
+  <link rel="stylesheet" href="styles.css?v=97">
   <link rel="stylesheet" href="ui/ui.css">
   <link rel="stylesheet" href="mocktest.css?v=8">
   <link rel="stylesheet" href="codelab.css?v=25">
@@ -1266,47 +1266,24 @@
         </div>
       </div>
 
-      <!-- Support & Preferences Group Card -->
+      <!-- Reading Data & Library Management Card -->
       <div class="profile-group-card">
-        <div class="profile-group-row bca-pressable" id="profilePasskeysRow" onclick="openPasskeysSheet()" role="button" tabindex="0" style="cursor:pointer">
-          <div class="profile-row-plain-icon" style="color:var(--brand, #38bdf8)">
-            <i class="fa-solid fa-fingerprint"></i>
+        <div class="profile-group-row bca-pressable" onclick="clearReadingHistory()" role="button" tabindex="0" title="Clear continue reading history">
+          <div class="profile-row-plain-icon" style="color:#ef4444">
+            <i class="fa-solid fa-clock-rotate-left"></i>
           </div>
           <div class="profile-row-text" style="flex:1">
-            <span class="profile-row-title">Passkeys</span>
+            <span class="profile-row-title" style="color:var(--ink)">Clear reading history</span>
           </div>
-          <i class="fa-solid fa-chevron-right profile-row-chevron"></i>
-        </div>
-        <div class="profile-group-divider" id="profilePasskeysDivider"></div>
-        <div class="profile-group-row" style="cursor:default">
-          <div class="profile-row-plain-icon" style="color:#38bdf8">
-            <i class="fa-solid fa-crown"></i>
-          </div>
-          <div class="profile-row-text" style="flex:1">
-            <span class="profile-row-title">PrimeBuddy</span>
-          </div>
-          <label class="toggle-switch bca-pressable" title="Toggle PrimeBuddy mascot">
-            <input type="checkbox" id="primeBuddyProfileToggle" onchange="window.togglePrimeBuddyFromSettings(this.checked)">
-            <span class="toggle-slider"></span>
-          </label>
+          <i class="fa-solid fa-trash-can" style="font-size:12px;color:var(--muted);opacity:0.7"></i>
         </div>
         <div class="profile-group-divider"></div>
-        <div class="profile-group-row bca-pressable" onclick="openFeedback()" role="button" tabindex="0">
-          <div class="profile-row-plain-icon">
-            <i class="fa-regular fa-comment-dots"></i>
-          </div>
-          <div class="profile-row-text">
-            <span class="profile-row-title">Feedback &amp; support</span>
-          </div>
-          <i class="fa-solid fa-chevron-right profile-row-chevron"></i>
-        </div>
-        <div class="profile-group-divider"></div>
-        <div class="profile-group-row bca-pressable" onclick="resetPreferences()" role="button" tabindex="0">
-          <div class="profile-row-plain-icon">
+        <div class="profile-group-row bca-pressable" onclick="resetPreferences()" role="button" tabindex="0" title="Reset preferences on this device">
+          <div class="profile-row-plain-icon" style="color:#f97316">
             <i class="fa-solid fa-rotate-left"></i>
           </div>
-          <div class="profile-row-text">
-            <span class="profile-row-title">Reset preferences</span>
+          <div class="profile-row-text" style="flex:1">
+            <span class="profile-row-title" style="color:var(--ink)">Reset preferences</span>
           </div>
         </div>
       </div>
@@ -1355,10 +1332,9 @@
     </div>
   </div>
 
-  <!-- Settings Bottom Sheet -->
-  <div class="modal pf-sheet-modal" id="settingsModal" onclick="if(event.target===this)closeSettingsSheet()" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
-    <div class="dialog settings-dialog">
-      <div class="profile-sheet-handle"><span></span></div>
+  <!-- Settings Side-Drawer Panel -->
+  <div class="modal settings-drawer-modal" id="settingsModal" onclick="if(event.target===this)closeSettingsSheet()" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
+    <div class="dialog settings-dialog settings-drawer-dialog">
       <div class="profile-header">
         <h2 class="profile-heading" id="settingsSheetTitle">Settings</h2>
         <button class="profile-close-btn bca-pressable" aria-label="Close settings" onclick="closeSettingsSheet()">
@@ -1366,8 +1342,8 @@
         </button>
       </div>
 
-      <!-- Card Group 1 (Notifications) -->
-      <div class="profile-group-card settings-group-card" style="margin-top:10px">
+      <!-- Group 1 (Alerts & Companion) -->
+      <div class="profile-group-card settings-group-card" style="margin-top:12px">
         <div class="profile-group-row bca-pressable" onclick="openNotifySettingsSheet()" role="button" tabindex="0">
           <div class="profile-row-plain-icon">
             <i class="fa-regular fa-bell"></i>
@@ -1377,26 +1353,7 @@
           </div>
           <i class="fa-solid fa-chevron-right profile-row-chevron"></i>
         </div>
-      </div>
-
-      <!-- Card Group: Passkeys & Biometrics -->
-      <div class="profile-group-card settings-group-card" id="settingsPasskeysGroup">
-        <div class="profile-group-row bca-pressable" onclick="openPasskeysSheet()" role="button" tabindex="0" style="cursor:pointer">
-          <div class="profile-row-plain-icon" style="color:var(--brand, #38bdf8)">
-            <i class="fa-solid fa-fingerprint"></i>
-          </div>
-          <div class="profile-row-text" style="flex:1">
-            <span class="profile-row-main">Passkeys</span>
-          </div>
-          <div class="settings-row-end">
-            <span class="settings-ver-badge" id="settingsPasskeyBadge" style="display:none">0</span>
-            <i class="fa-solid fa-chevron-right profile-row-chevron"></i>
-          </div>
-        </div>
-      </div>
-
-      <!-- Card Group: PrimeBuddy Interactive Study Mascot -->
-      <div class="profile-group-card settings-group-card">
+        <div class="profile-group-divider"></div>
         <div class="profile-group-row" style="cursor:default">
           <div class="profile-row-plain-icon" style="color:#38bdf8">
             <i class="fa-solid fa-crown"></i>
@@ -1411,8 +1368,21 @@
         </div>
       </div>
 
-      <!-- Card Group 2 (Support & Info) -->
+      <!-- Group 2 (Security & App Info) -->
       <div class="profile-group-card settings-group-card">
+        <div class="profile-group-row bca-pressable" id="settingsPasskeysRow" onclick="openPasskeysSheet()" role="button" tabindex="0" style="cursor:pointer">
+          <div class="profile-row-plain-icon" style="color:var(--brand, #38bdf8)">
+            <i class="fa-solid fa-fingerprint"></i>
+          </div>
+          <div class="profile-row-text" style="flex:1">
+            <span class="profile-row-main">Passkeys</span>
+          </div>
+          <div class="settings-row-end">
+            <span class="settings-ver-badge" id="settingsPasskeyBadge" style="display:none">0</span>
+            <i class="fa-solid fa-chevron-right profile-row-chevron"></i>
+          </div>
+        </div>
+        <div class="profile-group-divider" id="settingsPasskeysDivider"></div>
         <div class="profile-group-row bca-pressable" onclick="openFeedback()" role="button" tabindex="0">
           <div class="profile-row-plain-icon">
             <i class="fa-regular fa-envelope"></i>
@@ -2722,7 +2692,7 @@
   }</script>
   <script type="module" src="ui/index.js"></script>
   <script src="whats-new.js?v=21"></script>
-  <script src="app.js?v=95"></script>
+  <script src="app.js?v=97"></script>
   <script src="mocktest.js?v=8"></script>
   <script src="notifications.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
