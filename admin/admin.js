@@ -3227,6 +3227,20 @@ function openBulkImportModal() {
 
   toggleImportTargetFields();
   setupImportDropzone();
+  const collegeOptions = (dynamicCollegesList || []).filter(c => c[0] !== 'all' && isValidAdminCollegeValue(c[0]));
+  const currentColValid = isValidAdminCollegeValue(student.college);
+  const hasCurrentInList = currentColValid && collegeOptions.some(c => String(c[0]).toLowerCase() === String(student.college).toLowerCase());
+  const collegeSelectHtml = `
+    <select id="admEditStudentCollege" class="input" style="width:100%;min-height:44px;margin-top:4px;">
+      <option value="">-- Select Valid College --</option>
+      ${!hasCurrentInList && currentColValid ? `<option value="${escapeHtml(student.college)}" selected>${escapeHtml(formatCollegeLabel(student.college))}</option>` : ''}
+      ${collegeOptions.map(c => `<option value="${escapeHtml(c[0])}" ${String(student.college || '').toLowerCase() === String(c[0]).toLowerCase() ? 'selected' : ''}>${escapeHtml(c[1])}</option>`).join('')}
+    </select>`;
+  const semSelectHtml = `
+    <select id="admEditStudentSemester" class="input" style="width:100%;min-height:44px;margin-top:4px;font-family:var(--font-mono);font-weight:600;">
+      ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(sem) === n ? 'selected' : ''}>SEM ${n}</option>`).join('')}
+    </select>`;
+
   modal.hidden = false;
 }
 
@@ -3649,6 +3663,20 @@ async function viewQuizQuestions(quizId) {
   if ($('viewQuizTitle')) $('viewQuizTitle').textContent = quiz ? quiz.title : 'Quiz Questions';
   if ($('viewQuizSubtitle')) $('viewQuizSubtitle').textContent = quiz ? `Semester ${quiz.semester} · ${quiz.subject}` : '';
 
+  const collegeOptions = (dynamicCollegesList || []).filter(c => c[0] !== 'all' && isValidAdminCollegeValue(c[0]));
+  const currentColValid = isValidAdminCollegeValue(student.college);
+  const hasCurrentInList = currentColValid && collegeOptions.some(c => String(c[0]).toLowerCase() === String(student.college).toLowerCase());
+  const collegeSelectHtml = `
+    <select id="admEditStudentCollege" class="input" style="width:100%;min-height:44px;margin-top:4px;">
+      <option value="">-- Select Valid College --</option>
+      ${!hasCurrentInList && currentColValid ? `<option value="${escapeHtml(student.college)}" selected>${escapeHtml(formatCollegeLabel(student.college))}</option>` : ''}
+      ${collegeOptions.map(c => `<option value="${escapeHtml(c[0])}" ${String(student.college || '').toLowerCase() === String(c[0]).toLowerCase() ? 'selected' : ''}>${escapeHtml(c[1])}</option>`).join('')}
+    </select>`;
+  const semSelectHtml = `
+    <select id="admEditStudentSemester" class="input" style="width:100%;min-height:44px;margin-top:4px;font-family:var(--font-mono);font-weight:600;">
+      ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(sem) === n ? 'selected' : ''}>SEM ${n}</option>`).join('')}
+    </select>`;
+
   modal.hidden = false;
   listEl.innerHTML = '<p class="note">Loading questions&hellip;</p>';
 
@@ -3763,7 +3791,21 @@ function openManualQuizModal() {
   if (modal) {
     if ($('manualQuizTitle')) $('manualQuizTitle').value = '';
     if ($('manualQuizSubject')) $('manualQuizSubject').value = '';
-    modal.hidden = false;
+    const collegeOptions = (dynamicCollegesList || []).filter(c => c[0] !== 'all' && isValidAdminCollegeValue(c[0]));
+  const currentColValid = isValidAdminCollegeValue(student.college);
+  const hasCurrentInList = currentColValid && collegeOptions.some(c => String(c[0]).toLowerCase() === String(student.college).toLowerCase());
+  const collegeSelectHtml = `
+    <select id="admEditStudentCollege" class="input" style="width:100%;min-height:44px;margin-top:4px;">
+      <option value="">-- Select Valid College --</option>
+      ${!hasCurrentInList && currentColValid ? `<option value="${escapeHtml(student.college)}" selected>${escapeHtml(formatCollegeLabel(student.college))}</option>` : ''}
+      ${collegeOptions.map(c => `<option value="${escapeHtml(c[0])}" ${String(student.college || '').toLowerCase() === String(c[0]).toLowerCase() ? 'selected' : ''}>${escapeHtml(c[1])}</option>`).join('')}
+    </select>`;
+  const semSelectHtml = `
+    <select id="admEditStudentSemester" class="input" style="width:100%;min-height:44px;margin-top:4px;font-family:var(--font-mono);font-weight:600;">
+      ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(sem) === n ? 'selected' : ''}>SEM ${n}</option>`).join('')}
+    </select>`;
+
+  modal.hidden = false;
   }
 }
 
@@ -4463,6 +4505,20 @@ async function openStudentAdminProfile(uid) {
     ? `<div class="student-modal-avatar"><img src="${escapeHtml(student.avatar_url)}" alt="${displayName}" onerror="this.parentElement.innerHTML='${firstLetter}'"></div>`
     : `<div class="student-modal-avatar" style="background:${avatarColor}">${firstLetter}</div>`;
 
+  const collegeOptions = (dynamicCollegesList || []).filter(c => c[0] !== 'all' && isValidAdminCollegeValue(c[0]));
+  const currentColValid = isValidAdminCollegeValue(student.college);
+  const hasCurrentInList = currentColValid && collegeOptions.some(c => String(c[0]).toLowerCase() === String(student.college).toLowerCase());
+  const collegeSelectHtml = `
+    <select id="admEditStudentCollege" class="input" style="width:100%;min-height:44px;margin-top:4px;">
+      <option value="">-- Select Valid College --</option>
+      ${!hasCurrentInList && currentColValid ? `<option value="${escapeHtml(student.college)}" selected>${escapeHtml(formatCollegeLabel(student.college))}</option>` : ''}
+      ${collegeOptions.map(c => `<option value="${escapeHtml(c[0])}" ${String(student.college || '').toLowerCase() === String(c[0]).toLowerCase() ? 'selected' : ''}>${escapeHtml(c[1])}</option>`).join('')}
+    </select>`;
+  const semSelectHtml = `
+    <select id="admEditStudentSemester" class="input" style="width:100%;min-height:44px;margin-top:4px;font-family:var(--font-mono);font-weight:600;">
+      ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(sem) === n ? 'selected' : ''}>SEM ${n}</option>`).join('')}
+    </select>`;
+
   modal.hidden = false;
   body.innerHTML = `
     <div class="student-modal-header-hero">
@@ -4501,10 +4557,17 @@ async function openStudentAdminProfile(uid) {
       <div class="profile-field-block">
         <span class="profile-field-label">Selected College</span>
         <span class="profile-field-val">${collegeLabel}</span>
+        ${collegeSelectHtml}
       </div>
       <div class="profile-field-block">
         <span class="profile-field-label">Current Semester</span>
         <span class="profile-field-val" style="font-family:var(--font-mono);font-weight:600">SEM ${sem}</span>
+        ${semSelectHtml}
+      </div>
+      <div class="profile-field-block" style="grid-column:1/-1;display:flex;justify-content:flex-end;">
+        <button class="button primary bca-pressable" id="admSaveStudentColSemBtn" style="min-height:44px;" onclick="saveStudentCollegeSemester('${escapeHtml(String(student.uid))}')">
+          <i class="fa-solid fa-floppy-disk"></i> Save College &amp; Semester
+        </button>
       </div>
       <div class="profile-field-block" style="grid-column:1/-1">
         <span class="profile-field-label">Registered Email</span>
@@ -4670,6 +4733,71 @@ function copyStudentUid(uid) {
     showAdminToast('User ID copied to clipboard!', 'success');
   } catch (_e) {
     showAdminToast('UID: ' + uid, 'info');
+  }
+}
+
+function isValidAdminCollegeValue(val) {
+  const raw = String(val || '').trim();
+  if (!raw) return false;
+  const lower = raw.toLowerCase();
+  const stripped = lower.replace(/^custom-/, '').replace(/-/g, ' ').trim();
+  const blocked = new Set(['other', 'others', 'all', 'all college', 'all colleges', 'none', 'n/a', 'na', 'unknown', 'test', 'null', 'undefined']);
+  if (blocked.has(lower) || blocked.has(stripped)) return false;
+  const alphaCount = (stripped.match(/[a-z]/g) || []).length;
+  return alphaCount >= 2;
+}
+
+async function saveStudentCollegeSemester(uid) {
+  if (!adminSupabaseClient || !uid) return;
+  const colEl = $('admEditStudentCollege');
+  const semEl = $('admEditStudentSemester');
+  const btn = $('admSaveStudentColSemBtn');
+  const college = colEl ? colEl.value.trim() : '';
+  const semester = semEl ? semEl.value.trim() : '';
+
+  if (!isValidAdminCollegeValue(college)) {
+    showAdminToast('Please select a valid college (cannot be blank or placeholder).', 'error');
+    return;
+  }
+  if (!['1', '2', '3', '4', '5', '6'].includes(semester)) {
+    showAdminToast('Please select a valid semester (SEM 1 – SEM 6).', 'error');
+    return;
+  }
+
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+  }
+
+  try {
+    const { error } = await adminSupabaseClient
+      .from('user_profiles')
+      .update({ college, semester: Number(semester), updated_at: new Date().toISOString() })
+      .eq('uid', uid);
+    if (error) throw error;
+
+    const s = (window.allStudentsList || []).find(x => String(x.uid || x.id) === String(uid));
+    if (s) {
+      s.college = college;
+      s.semester = Number(semester);
+    }
+    if (typeof recentUsersList !== 'undefined' && Array.isArray(recentUsersList)) {
+      const r = recentUsersList.find(x => String(x.uid || x.id) === String(uid));
+      if (r) {
+        r.college = college;
+        r.semester = Number(semester);
+      }
+    }
+    showAdminToast('Student college & semester updated!', 'success');
+    if (typeof filterUsers === 'function') filterUsers();
+    openStudentAdminProfile(uid);
+  } catch (err) {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+    showAdminToast('Failed to update college/semester: ' + (err.message || 'Error'), 'error');
   }
 }
 
