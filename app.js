@@ -59,6 +59,32 @@ function renderCollegeLogoBadge(id, name, opts) {
   return `<span class="${cls}" style="background:${b.color};">${b.monogram}</span>`;
 }
 
+const BLOCKED_COLLEGE_VALUES = new Set([
+  'all', 'all college', 'all colleges', 'other', 'others',
+  'other affiliated college', 'none', 'n/a', 'na', 'unknown',
+  'test', 'testing', 'demo', 'sample', 'college', 'university', 'null', 'undefined'
+]);
+
+function isValidCollegeName(val) {
+  const raw = String(val || '').trim();
+  if (!raw) return false;
+  const lower = raw.toLowerCase();
+  const stripped = lower.replace(/^custom-/, '').replace(/-/g, ' ').trim();
+  if (BLOCKED_COLLEGE_VALUES.has(lower) || BLOCKED_COLLEGE_VALUES.has(stripped)) return false;
+  const alphaCount = (stripped.match(/[a-z]/g) || []).length;
+  if (alphaCount < 2) return false;
+  const isKnownId = colleges.some(c => c[0] !== 'all' && String(c[0]).toLowerCase() === lower);
+  if (!isKnownId && alphaCount < 3) return false;
+  return true;
+}
+window.isValidCollegeName = isValidCollegeName;
+
+function isValidSemesterValue(val) {
+  const s = String(val || '').trim();
+  return ['1', '2', '3', '4', '5', '6'].includes(s);
+}
+window.isValidSemesterValue = isValidSemesterValue;
+
 /* Dynamic college synchronization with Supabase custom_colleges */
 let approvedCustomColleges = [];
 async function loadCloudColleges() {
@@ -2830,9 +2856,11 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         const guestOnboarded = localStorage.getItem('bca-guest-onboarded') === 'true';
         const col = state.college || localStorage.getItem('bca-college') || '';
         const sem = state.profileSemester || state.finderSemester || localStorage.getItem('bca-sem') || '';
-        if (guestOnboarded && col && col !== 'all' && sem && sem !== 'all') {
+        if (guestOnboarded && isValidCollegeName(col) && isValidSemesterValue(sem)) {
           showDashboardApp();
         } else {
+          localStorage.removeItem('bca-guest-onboarded');
+          localStorage.removeItem('bca-onboarded');
           hideDashboardApp();
           openOnboardingFlow(true, 'welcome');
         }
@@ -2847,7 +2875,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
             await ensureDefaultProfile();
             const res = await supabaseClient.from('user_profiles').select('college,semester,avatar_url').eq('uid', uid).maybeSingle();
             const prof = res && res.data;
-            if (prof && prof.college && prof.college !== 'all' && prof.semester != null) {
+            if (prof && isValidCollegeName(prof.college) && isValidSemesterValue(prof.semester)) {
               state.college = prof.college;
               state.onboardingCollege = prof.college;
               saveProfileSemester(String(prof.semester), { skipCloud: true });
@@ -2868,7 +2896,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
           const userOnboarded = localStorage.getItem('bca-onboarded-' + uid) === 'true';
           const localCol = localStorage.getItem('bca-college-' + uid) || localStorage.getItem('bca-college');
           const localSem = localStorage.getItem('bca-sem-' + uid) || localStorage.getItem('bca-sem') || state.profileSemester;
-          if (userOnboarded && localCol && localCol !== 'all' && localSem && localSem !== 'all') {
+          if (userOnboarded && isValidCollegeName(localCol) && isValidSemesterValue(localSem)) {
             state.college = localCol;
             hasSavedCollegeAndSem = true;
           }
@@ -4883,7 +4911,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     function selectCollege(id){state.college=id;localStorage.setItem('bca-college',id);if($('collegeLabel'))$('collegeLabel').textContent=(colleges.find(c=>c[0]===id)||['',id])[1];closeModals();renderSubjectFilter();render();saveProfileToAccount()}
     async function submitCustomCollegeWorkflow(name) {
       const cleanName = String(name || '').trim();
-      if (!cleanName) return null;
+      if (!isValidCollegeName(cleanName)) return null;
       const slugId = 'custom-' + ((typeof window !== 'undefined' && window.BCA_COLLEGES_MODULE) ? window.BCA_COLLEGES_MODULE.slugifyCollege(cleanName) : cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
       const college = [slugId, cleanName];
 
@@ -6923,7 +6951,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const globalOnboarded=localStorage.getItem('bca-onboarded')==='true';
       const col=state.college||localStorage.getItem('bca-college');
       const sem=state.profileSemester||localStorage.getItem('bca-sem');
-      const isAlreadyOnboarded=(userOnboarded||globalOnboarded)&&col&&col!=='all'&&sem&&sem!=='all';
+      const isAlreadyOnboarded=(userOnboarded||globalOnboarded)&&isValidCollegeName(col)&&isValidSemesterValue(sem);
       if(!force && isAlreadyOnboarded) return;
 
       hideDashboardApp();
@@ -6974,7 +7002,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const globalOnboarded=localStorage.getItem('bca-onboarded')==='true';
       const col=state.college||localStorage.getItem('bca-college');
       const sem=state.profileSemester||localStorage.getItem('bca-sem');
-      if((userOnboarded||globalOnboarded)&&col&&col!=='all'&&sem&&sem!=='all'){
+      if((userOnboarded||globalOnboarded)&&isValidCollegeName(col)&&isValidSemesterValue(sem)){
         if(localStorage.getItem('bca-tour-seen')!=='true')setTimeout(startTour,200);
         return;
       }
@@ -7384,12 +7412,27 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         window.PrimeBuddy?.startOnboardingIntroTimer?.(17000);
       }catch(e){}
     }
-    function finishOnboarding(){if(state.onboardingDone)return;if(!state.onboardingCollege){toast('Choose your college first');return}if(!state.onboardingSem&&!state.profileSemester){toast('Choose your semester first');return}completeOnboarding(state.onboardingCollege)}
+    function finishOnboarding(){
+      if(state.onboardingDone)return;
+      if(!isValidCollegeName(state.onboardingCollege)){toast('Please choose a valid college first');return}
+      const chosenSem = state.onboardingSem || state.profileSemester;
+      if(!isValidSemesterValue(chosenSem)){toast('Please choose your semester first');return}
+      completeOnboarding(state.onboardingCollege);
+    }
     async function addOnboardingCollege(){
       const input=$('onboardingCustom');
       const name=input?input.value.trim():'';
-      if(!name){if(input)input.focus();return}
+      if(!isValidCollegeName(name)){
+        toast('Please enter a valid college or university name.');
+        if(input)input.focus();
+        return;
+      }
       const college=await submitCustomCollegeWorkflow(name);
+      if(!college){
+        toast('Please enter a valid college or university name.');
+        if(input)input.focus();
+        return;
+      }
       if(input)input.value='';
       toggleCustomCollegeDrawer(false);
       renderOnboardingColleges();
