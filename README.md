@@ -54,7 +54,7 @@ Every contribution makes the platform stronger for the next batch. **Take what h
 
 - A floating, physics-driven on-screen companion with a 3D rotating crown, free-roam drag, 4-wall ricochet fling physics, and mood reactions.
 - Guides new students, highlights quick tools, and keeps study sessions engaging with smart contextual messages.
-- Features a **Focus Timer**, nap mode, and auto reading-peek — long-press to access.
+- Features **Dance**, **Nap** mode, **Hide**, and auto reading-peek — long-press to access.
 
 ### 📝 4. AI-Assisted Subject Mock Tests
 

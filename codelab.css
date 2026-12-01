@@ -2913,12 +2913,10 @@ body.primecode-splash-active #primeBuddyMascot,
 body.primecode-splash-active #primeBuddyWrap,
 body.primecode-splash-active .prime-buddy-wrap,
 body.primecode-splash-active #buddyActionPill,
-body.primecode-splash-active #buddyFocusPopup,
 body:has(#codeLabModal.open #primecodeSplash:not([hidden]):not([style*="display: none"]):not(.fade-out)) #primeBuddyMascot,
 body:has(#codeLabModal.open #primecodeSplash:not([hidden]):not([style*="display: none"]):not(.fade-out)) #primeBuddyWrap,
 body:has(#codeLabModal.open #primecodeSplash:not([hidden]):not([style*="display: none"]):not(.fade-out)) .prime-buddy-wrap,
-body:has(#codeLabModal.open #primecodeSplash:not([hidden]):not([style*="display: none"]):not(.fade-out)) #buddyActionPill,
-body:has(#codeLabModal.open #primecodeSplash:not([hidden]):not([style*="display: none"]):not(.fade-out)) #buddyFocusPopup {
+body:has(#codeLabModal.open #primecodeSplash:not([hidden]):not([style*="display: none"]):not(.fade-out)) #buddyActionPill {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;

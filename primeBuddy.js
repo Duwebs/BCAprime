@@ -155,14 +155,10 @@
   let crownAngle = 0;
   let crownRafId = null;
 
-  // ⏱️ Focus Study Timer State (25m Pomodoro)
-  let isFocusMode = false;
-  let isFocusPaused = false;
-  let focusTimeRemaining = 25 * 60; // 1500 seconds
-  let focusTimerInterval = null;
-  let focusWidgetEl = null;
-  let focusPopupEl = null;
-  let focusPopupBackdropEl = null;
+  // Hide Sequence State ("Bye bye! 👋" wave + smooth fade/scale out)
+  let isHidingSequenceActive = false;
+  let hideSequenceWaveTimer = null;
+  let hideSequenceCompleteTimer = null;
 
   // 📖 Smart Reading Auto-Peek State
   let isPeeking = false;
@@ -196,7 +192,6 @@
     total_interactions: 0,
     active_seconds: 0,
     feature_counts: {
-      focus: 0,
       dance: 0,
       nap: 0,
       hide: 0,
@@ -294,19 +289,12 @@
     savePendingTelemetryToLocalStorage();
   }
 
-  function recordBuddyFocusCompleted() {
-    if (!isStudentSession()) return;
-    telemetryBuffer.focus_sessions_completed += 1;
-    telemetryBuffer.hasPendingActivity = true;
-    savePendingTelemetryToLocalStorage();
-  }
-
   // Active duration ticker: runs every 1 second, checks if student is actively engaging
   function initActiveDurationTracking() {
     if (activeDurationTicker) clearInterval(activeDurationTicker);
     activeDurationTicker = setInterval(() => {
       if (!isStudentSession() || document.hidden) return;
-      const isActivelyEngaged = isDragging || isFlinging || (isFocusMode && !isFocusPaused) || isWheeeSpinning || (currentMood === 'love' || currentMood === 'dizzy');
+      const isActivelyEngaged = isDragging || isFlinging || isWheeeSpinning || (currentMood === 'love' || currentMood === 'dizzy');
       if (isActivelyEngaged) {
         telemetryBuffer.active_seconds += 1;
         telemetryBuffer.hasPendingActivity = true;
@@ -1368,6 +1356,7 @@
   }
 
   function handleMascotTap() {
+    if (isHidingSequenceActive) return;
     closeActionPill();
 
     // If currently peeking, tap pops him right back out happily!
@@ -1379,12 +1368,6 @@
     // If currently napping, tap wakes him up!
     if (isNapping) {
       wakeUpMascot();
-      return;
-    }
-
-    // If in Focus mode, tap opens the focus control options (pause / cancel)
-    if (isFocusMode) {
-      toggleFocusControlPopup();
       return;
     }
 
@@ -1538,7 +1521,7 @@
     window.addEventListener('resize', refreshCachedViewport, { passive: true });
 
     mascotEl.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || isHidingSequenceActive) return;
 
       lastMascotTouchTime = performance.now();
       refreshCachedViewport();
@@ -1971,7 +1954,7 @@
   }
 
   /* ------------------------------------------------------------
-     Long-Press Action Pill: Dance | Nap | Focus | Hide
+     Long-Press Action Pill: Dance | Nap | Hide
      ------------------------------------------------------------ */
   function createActionPillElement() {
     if (document.getElementById('buddyActionPill')) return;
@@ -1983,7 +1966,7 @@
     actionPillBackdropEl.onclick = () => closeActionPill();
     document.body.appendChild(actionPillBackdropEl);
 
-    // Horizontal Floating Action Pill (4 Action Buttons)
+    // Horizontal Floating Action Pill (3 Action Buttons: Dance, Nap, Hide)
     actionPillEl = document.createElement('div');
     actionPillEl.id = 'buddyActionPill';
     actionPillEl.className = 'buddy-action-pill';
@@ -2001,11 +1984,6 @@
         <span id="buddyPillNapLabel">Nap</span>
       </button>
       <div class="buddy-pill-sep"></div>
-      <button class="buddy-pill-btn bca-pressable" id="buddyPillFocusBtn" type="button" aria-label="Focus Study Timer">
-        <span class="pill-btn-emoji">⏱️</span>
-        <span id="buddyPillFocusLabel">Focus</span>
-      </button>
-      <div class="buddy-pill-sep"></div>
       <button class="buddy-pill-btn bca-pressable" id="buddyPillHideBtn" type="button" aria-label="Hide">
         <span class="pill-btn-emoji">👋</span>
         <span>Hide</span>
@@ -2013,6 +1991,10 @@
     `;
 
     document.body.appendChild(actionPillEl);
+
+    if (window.BCA_UI && typeof window.BCA_UI.initPressable === 'function') {
+      actionPillEl.querySelectorAll('.bca-pressable').forEach((el) => window.BCA_UI.initPressable(el));
+    }
 
     // Event Listeners
     const danceBtn = document.getElementById('buddyPillDanceBtn');
@@ -2031,14 +2013,6 @@
       });
     }
 
-    const focusBtn = document.getElementById('buddyPillFocusBtn');
-    if (focusBtn) {
-      focusBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        handleFocusActionClick();
-      });
-    }
-
     const hideBtn = document.getElementById('buddyPillHideBtn');
     if (hideBtn) {
       hideBtn.addEventListener('click', (e) => {
@@ -2053,7 +2027,7 @@
 
     const screenW = window.innerWidth || 360;
     const screenH = window.innerHeight || 640;
-    const pillW = Math.min(284, screenW - 24);
+    const pillW = Math.min(228, screenW - 24);
     const pillH = 44;
 
     // Horizontally center aligned with mascot, clamped strictly within [12px, screenW - pillW - 12px]
@@ -2072,7 +2046,7 @@
   }
 
   function openActionPill() {
-    if (!actionPillEl) return;
+    if (!actionPillEl || isHidingSequenceActive) return;
     if (isFlinging) {
       cancelAnimationFrame(flingRafId);
       isFlinging = false;
@@ -2089,12 +2063,6 @@
       napLabel.textContent = isNapping ? 'Wake' : 'Nap';
     }
 
-    // Update Focus button label
-    const focusLabel = document.getElementById('buddyPillFocusLabel');
-    if (focusLabel) {
-      focusLabel.textContent = isFocusMode ? 'Stop' : 'Focus';
-    }
-
     positionActionPill();
     actionPillEl.classList.add('open');
     if (actionPillBackdropEl) actionPillBackdropEl.classList.add('open');
@@ -2104,258 +2072,6 @@
     if (actionPillEl) actionPillEl.classList.remove('open');
     if (actionPillBackdropEl) actionPillBackdropEl.classList.remove('open');
     resetIdleTimer();
-  }
-
-  /* ------------------------------------------------------------
-     ⏱️ Focus (25m) Pomodoro Study Timer Implementation
-     ------------------------------------------------------------ */
-  function handleFocusActionClick() {
-    closeActionPill();
-    if (isFocusMode) {
-      cancelFocusSession();
-    } else {
-      startFocusSession();
-    }
-  }
-
-  function startFocusSession() {
-    closeActionPill();
-    if (isNapping) wakeUpMascot();
-    if (isPeeking) popOutOfPeek();
-    stopRoaming();
-
-    recordBuddyFeatureInteraction('focus');
-    isFocusMode = true;
-    isFocusPaused = false;
-    focusTimeRemaining = 25 * 60; // 1500s
-
-    // Dock quietly into corner
-    const maxX = getMaxX();
-    const maxY = getMaxY();
-    const targetX = maxX - 12;
-    const targetY = Math.max(16, Math.min(currentY, maxY - 90));
-
-    currentX = targetX;
-    currentY = targetY;
-    currentEdge = 'right';
-
-    mascotEl.style.transition = 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
-    mascotEl.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
-    mascotEl.classList.remove('edge-left');
-    mascotEl.classList.add('edge-right');
-    mascotEl.classList.add('is-focusing');
-
-    setTimeout(() => {
-      if (mascotEl) mascotEl.style.transition = '';
-    }, 520);
-
-    createOrShowFocusWidget();
-    updateFocusWidgetDisplay();
-
-    safeVibrate(12);
-    showBubble('Focus Mode ON! 25m study timer ⏱️', 3000);
-
-    if (focusTimerInterval) clearInterval(focusTimerInterval);
-    focusTimerInterval = setInterval(onFocusTick, 1000);
-  }
-
-  function createOrShowFocusWidget() {
-    if (!focusWidgetEl) {
-      focusWidgetEl = document.createElement('div');
-      focusWidgetEl.id = 'buddyFocusWidget';
-      focusWidgetEl.className = 'buddy-focus-widget bca-pressable';
-      focusWidgetEl.setAttribute('role', 'button');
-      focusWidgetEl.setAttribute('aria-label', 'Pomodoro Focus Timer');
-      focusWidgetEl.innerHTML = `
-        <svg class="buddy-focus-ring-svg" viewBox="0 0 32 32">
-          <circle class="buddy-focus-ring-bg" cx="16" cy="16" r="13" />
-          <circle class="buddy-focus-ring-fg" id="buddyFocusRingFg" cx="16" cy="16" r="13" />
-        </svg>
-        <span class="buddy-focus-digits" id="buddyFocusDigits">25:00</span>
-      `;
-      focusWidgetEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFocusControlPopup();
-      });
-      mascotEl.appendChild(focusWidgetEl);
-    }
-    focusWidgetEl.style.display = 'flex';
-  }
-
-  function updateFocusWidgetDisplay() {
-    const digitsEl = document.getElementById('buddyFocusDigits');
-    const ringFgEl = document.getElementById('buddyFocusRingFg');
-
-    const mins = Math.floor(Math.max(0, focusTimeRemaining) / 60);
-    const secs = Math.max(0, focusTimeRemaining) % 60;
-    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-
-    if (digitsEl) {
-      digitsEl.textContent = isFocusPaused ? `⏸ ${timeStr}` : timeStr;
-    }
-
-    if (ringFgEl) {
-      const radius = 13;
-      const circumference = 2 * Math.PI * radius; // ~81.68
-      const progress = Math.max(0, Math.min(1, focusTimeRemaining / (25 * 60)));
-      const offset = circumference * (1 - progress);
-      ringFgEl.style.strokeDasharray = `${circumference.toFixed(2)}`;
-      ringFgEl.style.strokeDashoffset = `${offset.toFixed(2)}`;
-    }
-    if (focusWidgetEl) {
-      focusWidgetEl.classList.toggle('is-paused', isFocusPaused);
-    }
-  }
-
-  function onFocusTick() {
-    if (!isFocusMode || isFocusPaused) return;
-
-    focusTimeRemaining--;
-    updateFocusWidgetDisplay();
-
-    if (focusTimeRemaining <= 0) {
-      completeFocusSession();
-    }
-  }
-
-  function toggleFocusPause() {
-    if (!isFocusMode) return;
-    isFocusPaused = !isFocusPaused;
-    safeVibrate(10);
-    updateFocusWidgetDisplay();
-    if (isFocusPaused) {
-      showBubble('Focus Paused ⏸️', 2000);
-    } else {
-      showBubble('Focus Resumed! ⏱️', 2000);
-    }
-  }
-
-  function cancelFocusSession() {
-    if (!isFocusMode) return;
-    isFocusMode = false;
-    isFocusPaused = false;
-    if (focusTimerInterval) {
-      clearInterval(focusTimerInterval);
-      focusTimerInterval = null;
-    }
-    if (focusWidgetEl) {
-      focusWidgetEl.remove();
-      focusWidgetEl = null;
-    }
-    closeFocusControlPopup();
-    if (mascotEl) mascotEl.classList.remove('is-focusing');
-    safeVibrate(10);
-    showBubble('Focus session ended 🚀', 2500);
-    resetIdleTimer();
-  }
-
-  function completeFocusSession() {
-    isFocusMode = false;
-    isFocusPaused = false;
-    recordBuddyFocusCompleted();
-    if (focusTimerInterval) {
-      clearInterval(focusTimerInterval);
-      focusTimerInterval = null;
-    }
-    if (focusWidgetEl) {
-      focusWidgetEl.remove();
-      focusWidgetEl = null;
-    }
-    closeFocusControlPopup();
-    if (mascotEl) mascotEl.classList.remove('is-focusing');
-
-    // Celebratory victory reaction!
-    triggerCelebrationReaction('25m Focus Complete! Take a 5m break 🎉');
-    safeVibrate([20, 80, 20, 80, 40]);
-    showToast('25m Focus Complete! Take a 5m break 🎉', 'success');
-    resetIdleTimer();
-  }
-
-  function createFocusPopupElements() {
-    if (document.getElementById('buddyFocusPopup')) return;
-
-    focusPopupBackdropEl = document.createElement('div');
-    focusPopupBackdropEl.id = 'buddyFocusPopupBackdrop';
-    focusPopupBackdropEl.className = 'buddy-pill-backdrop';
-    focusPopupBackdropEl.onclick = () => closeFocusControlPopup();
-    document.body.appendChild(focusPopupBackdropEl);
-
-    focusPopupEl = document.createElement('div');
-    focusPopupEl.id = 'buddyFocusPopup';
-    focusPopupEl.className = 'buddy-focus-popup';
-    document.body.appendChild(focusPopupEl);
-  }
-
-  function toggleFocusControlPopup() {
-    createFocusPopupElements();
-    if (focusPopupEl.classList.contains('open')) {
-      closeFocusControlPopup();
-      return;
-    }
-    openFocusControlPopup();
-  }
-
-  function positionFocusPopup() {
-    if (!focusPopupEl) return;
-    const screenW = window.innerWidth || 360;
-    const screenH = window.innerHeight || 640;
-    const popupW = 184;
-    const popupH = 76;
-
-    let left = currentX + (MASCOT_SIZE / 2) - (popupW / 2);
-    left = Math.max(12, Math.min(left, screenW - popupW - 12));
-    let top = currentY - popupH - 10;
-    if (currentY < 76) top = currentY + MASCOT_SIZE + 10;
-    top = Math.max(12, Math.min(top, screenH - popupH - 12));
-
-    focusPopupEl.style.left = `${Math.round(left)}px`;
-    focusPopupEl.style.top = `${Math.round(top)}px`;
-  }
-
-  function openFocusControlPopup() {
-    if (!focusPopupEl) createFocusPopupElements();
-
-    focusPopupEl.innerHTML = `
-      <div class="buddy-focus-popup-header">
-        <span class="buddy-focus-popup-title">⏱️ 25m Focus Timer</span>
-        <span class="buddy-focus-popup-status">${isFocusPaused ? 'Paused' : 'Active'}</span>
-      </div>
-      <div class="buddy-focus-popup-actions">
-        <button class="buddy-focus-popup-btn bca-pressable" id="buddyFocusPauseBtn" type="button">
-          ${isFocusPaused ? '▶️ Resume' : '⏸️ Pause'}
-        </button>
-        <button class="buddy-focus-popup-btn cancel bca-pressable" id="buddyFocusCancelBtn" type="button">
-          ✕ Cancel
-        </button>
-      </div>
-    `;
-
-    positionFocusPopup();
-
-    focusPopupEl.classList.add('open');
-    if (focusPopupBackdropEl) focusPopupBackdropEl.classList.add('open');
-
-    const pauseBtn = document.getElementById('buddyFocusPauseBtn');
-    if (pauseBtn) {
-      pauseBtn.onclick = (e) => {
-        e.stopPropagation();
-        toggleFocusPause();
-        closeFocusControlPopup();
-      };
-    }
-
-    const cancelBtn = document.getElementById('buddyFocusCancelBtn');
-    if (cancelBtn) {
-      cancelBtn.onclick = (e) => {
-        e.stopPropagation();
-        cancelFocusSession();
-      };
-    }
-  }
-
-  function closeFocusControlPopup() {
-    if (focusPopupEl) focusPopupEl.classList.remove('open');
-    if (focusPopupBackdropEl) focusPopupBackdropEl.classList.remove('open');
   }
 
   /* ------------------------------------------------------------
@@ -2374,7 +2090,7 @@
   }
 
   function evaluateReadingPeek() {
-    if (isDragging || isFlinging || isNapping || isFocusMode || !isBuddyVisible()) return;
+    if (isDragging || isFlinging || isNapping || isHidingSequenceActive || !isBuddyVisible()) return;
 
     const now = performance.now();
     const isActivelyReading = (now - lastScrollTime < 4000);
@@ -2393,7 +2109,7 @@
   }
 
   function triggerReadingAutoPeek() {
-    if (isPeeking || isDragging || isFlinging || isNapping || isFocusMode || !isBuddyVisible()) return;
+    if (isPeeking || isDragging || isFlinging || isNapping || isHidingSequenceActive || !isBuddyVisible()) return;
 
     isPeeking = true;
     stopRoaming();
@@ -2590,13 +2306,87 @@
     resetIdleTimer();
   }
 
-  /* 3. Hide Action (Temporary session-only hide — reappears on refresh/reopen) */
+  function clearHideSequenceTimers() {
+    if (hideSequenceWaveTimer) {
+      clearTimeout(hideSequenceWaveTimer);
+      hideSequenceWaveTimer = null;
+    }
+    if (hideSequenceCompleteTimer) {
+      clearTimeout(hideSequenceCompleteTimer);
+      hideSequenceCompleteTimer = null;
+    }
+    isHidingSequenceActive = false;
+    if (mascotEl) {
+      mascotEl.classList.remove('is-hiding');
+    }
+  }
+
+  /* 3. Hide Action (Friendly "Bye bye! 👋" wave & smooth fade/scale out) */
   function hideBuddyAction() {
+    if (isHidingSequenceActive) return;
     closeActionPill();
     recordBuddyFeatureInteraction('hide');
-    isTemporarilyHiddenForSession = true;
-    updateMascotVisibility();
-    showToast("PrimeBuddy hidden for now — he'll be back next time you open BCAPrime!", 'info');
+
+    if (!mascotEl || !isBuddyVisible()) {
+      isTemporarilyHiddenForSession = true;
+      updateMascotVisibility();
+      return;
+    }
+
+    clearHideSequenceTimers();
+    isHidingSequenceActive = true;
+
+    // Stop active motion so the wave & goodbye bubble read cleanly
+    stopRoaming();
+    mascotEl.style.transition = '';
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = null;
+    }
+    if (isFlinging) {
+      cancelAnimationFrame(flingRafId);
+      isFlinging = false;
+      mascotEl.classList.remove('is-flinging');
+    }
+    if (isWheeeSpinning) {
+      stopContinuousWheeeSpin();
+    }
+    if (isNapping) {
+      isNapping = false;
+      mascotEl.classList.remove('is-napping');
+    }
+    if (isPeeking) {
+      popOutOfPeek();
+    }
+    setMascotMood('normal');
+
+    triggerHaptic(10);
+    triggerFriendlyWave(850);
+    showBubble('Bye bye! 👋', 1200);
+
+    hideSequenceWaveTimer = setTimeout(() => {
+      hideSequenceWaveTimer = null;
+      if (!mascotEl) {
+        clearHideSequenceTimers();
+        return;
+      }
+      void mascotEl.offsetWidth;
+      mascotEl.classList.add('is-hiding');
+
+      hideSequenceCompleteTimer = setTimeout(() => {
+        hideSequenceCompleteTimer = null;
+        isHidingSequenceActive = false;
+        isTemporarilyHiddenForSession = true;
+        if (bubbleTimeout) {
+          clearTimeout(bubbleTimeout);
+          bubbleTimeout = null;
+        }
+        if (speechBubbleEl) speechBubbleEl.classList.remove('visible');
+        if (mascotEl) mascotEl.classList.remove('is-hiding', 'is-waving');
+        updateMascotVisibility();
+        showToast("PrimeBuddy hidden for now — he'll be back next time you open BCAPrime!", 'info');
+      }, 240);
+    }, 820);
   }
 
   /* ------------------------------------------------------------
@@ -2616,7 +2406,7 @@
     if (idleTimer) clearTimeout(idleTimer);
     if (isRoaming) stopRoaming();
 
-    if (!autoRoamEnabled || isDragging || isFlinging || isNapping || isFocusMode || isPeeking || !isBuddyVisible()) return;
+    if (!autoRoamEnabled || isDragging || isFlinging || isNapping || isPeeking || isHidingSequenceActive || !isBuddyVisible()) return;
 
     idleTimer = setTimeout(() => {
       startAutonomousRoam();
@@ -2633,14 +2423,14 @@
   }
 
   function startAutonomousRoam() {
-    if (!autoRoamEnabled || isRoaming || isDragging || isFlinging || isNapping || isFocusMode || isPeeking || !isBuddyVisible()) return;
+    if (!autoRoamEnabled || isRoaming || isDragging || isFlinging || isNapping || isPeeking || isHidingSequenceActive || !isBuddyVisible()) return;
     isRoaming = true;
     if (mascotEl) mascotEl.classList.add('is-roaming');
     triggerAutonomousRoamStep();
   }
 
   function triggerAutonomousRoamStep() {
-    if (!isRoaming || !autoRoamEnabled || isNapping || isFocusMode || isPeeking || !isBuddyVisible()) return;
+    if (!isRoaming || !autoRoamEnabled || isNapping || isPeeking || isHidingSequenceActive || !isBuddyVisible()) return;
 
     const maxX = getMaxX();
     const maxY = getMaxY();
@@ -2735,10 +2525,10 @@
             </div>
           </div>
           <div class="buddy-intro-feat-row">
-            <span class="buddy-feat-icon feat-icon-purple"><i class="fa-solid fa-stopwatch"></i></span>
+            <span class="buddy-feat-icon feat-icon-purple"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
             <div class="buddy-feat-text">
               <h4>Hold for Quick Tools</h4>
-              <p>Long-press to open Focus Timer, Dance, Nap, or Hide.</p>
+              <p>Long-press to open Dance, Nap, or Hide.</p>
             </div>
           </div>
           <div class="buddy-intro-feat-row">
@@ -2857,9 +2647,11 @@
      Settings Synchronization (Permanent ON/OFF)
      ------------------------------------------------------------ */
   function setPrimeBuddyEnabled(enabled, showFeedback = true) {
+    clearHideSequenceTimers();
     localStorage.setItem(STORAGE_KEY_ENABLED, enabled ? 'true' : 'false');
     if (enabled) {
       isTemporarilyHiddenForSession = false; // Reset temporary hide if user explicitly re-enables in settings
+      if (speechBubbleEl) speechBubbleEl.classList.remove('visible');
     }
     syncSettingsCheckboxes(enabled);
     updateMascotVisibility();
@@ -2889,10 +2681,19 @@
       mascotEl.style.setProperty('display', visible ? 'block' : 'none', 'important');
     }
     if (!visible) {
-      if (isFocusMode) cancelFocusSession();
+      clearHideSequenceTimers();
+      if (bubbleTimeout) {
+        clearTimeout(bubbleTimeout);
+        bubbleTimeout = null;
+      }
+      if (waveTimer) {
+        clearTimeout(waveTimer);
+        waveTimer = null;
+      }
       if (isPeeking) popOutOfPeek();
       if (actionPillEl) closeActionPill();
       if (speechBubbleEl) speechBubbleEl.classList.remove('visible');
+      if (mascotEl) mascotEl.classList.remove('is-waving');
     }
     if (visible) {
       resetIdleTimer();
@@ -2918,14 +2719,18 @@
         checkFirstTimeIntro();
       } else {
         setTimeout(() => {
-          if (isBuddyVisible()) triggerSmartGreeting();
+          if (isBuddyVisible() && !isHidingSequenceActive) triggerSmartGreeting();
         }, 700);
       }
     } else {
+      clearHideSequenceTimers();
       closeIntroModal();
+      if (bubbleTimeout) {
+        clearTimeout(bubbleTimeout);
+        bubbleTimeout = null;
+      }
       if (speechBubbleEl) speechBubbleEl.classList.remove('visible');
       if (actionPillEl) closeActionPill();
-      if (focusPopupEl) cancelFocusSession();
       updateMascotVisibility();
     }
   }
@@ -2998,9 +2803,6 @@
   window.triggerPrimeBuddyWheee = triggerWheeeReaction;
   window.triggerPrimeBuddyGreeting = triggerSmartGreeting;
   window.triggerPrimeBuddyReact = triggerPrimeBuddyReaction;
-  window.startPrimeBuddyFocus = startFocusSession;
-  window.cancelPrimeBuddyFocus = cancelFocusSession;
-  window.togglePrimeBuddyFocusPause = toggleFocusPause;
   window.triggerPrimeBuddyPeek = triggerReadingAutoPeek;
   window.popOutOfPrimeBuddyPeek = popOutOfPeek;
 
@@ -3027,8 +2829,6 @@
     react: triggerPrimeBuddyReaction,
     celebrate: triggerCelebrationReaction,
     save: triggerSaveReaction,
-    focus: startFocusSession,
-    cancelFocus: cancelFocusSession,
     peek: triggerReadingAutoPeek,
     popPeek: popOutOfPeek,
     showIntro: showIntroModal,
@@ -3036,8 +2836,21 @@
     clearIntroTimer
   };
 
-  window.addEventListener('beforeunload', clearIntroTimer, { passive: true });
-  window.addEventListener('pagehide', clearIntroTimer, { passive: true });
+  function cleanupPendingBuddyTimers() {
+    clearIntroTimer();
+    clearHideSequenceTimers();
+    if (bubbleTimeout) {
+      clearTimeout(bubbleTimeout);
+      bubbleTimeout = null;
+    }
+    if (waveTimer) {
+      clearTimeout(waveTimer);
+      waveTimer = null;
+    }
+  }
+
+  window.addEventListener('beforeunload', cleanupPendingBuddyTimers, { passive: true });
+  window.addEventListener('pagehide', cleanupPendingBuddyTimers, { passive: true });
 
   /* ------------------------------------------------------------
      Lifecycle Initialization
@@ -3091,9 +2904,6 @@
       }
       if (actionPillEl && actionPillEl.classList.contains('open')) {
         positionActionPill();
-      }
-      if (focusPopupEl && focusPopupEl.classList.contains('open')) {
-        positionFocusPopup();
       }
     });
   }

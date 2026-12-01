@@ -808,7 +808,6 @@ loadDashboard();`
       '.prime-buddy-wrap',
       '#primeBuddy',
       '#buddyActionPill',
-      '#buddyFocusPopup',
       '.prime-buddy-bubble'
     ];
     buddySelectors.forEach(sel => {
