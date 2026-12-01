@@ -2839,15 +2839,47 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const uid = accountUid();
       const isNewSignup = sessionStorage.getItem('bca-is-new-signup') === 'true';
 
-      // 1. Explicit brand new signup -> NEVER show dashboard, enter Onboarding Step 1
+      // 1. Explicit brand new signup -> carry over valid Guest Mode college & semester if present!
       if (isNewSignup) {
+        const guestCol = state.college || localStorage.getItem('bca-college') || '';
+        const guestSem = state.profileSemester || state.finderSemester || localStorage.getItem('bca-sem') || localStorage.getItem('bca-profile-sem') || '';
+        const hasValidGuestCol = isValidCollegeName(guestCol);
+        const hasValidGuestSem = isValidSemesterValue(guestSem);
+
+        if (hasValidGuestCol && hasValidGuestSem) {
+          state.college = guestCol;
+          state.onboardingCollege = guestCol;
+          saveProfileSemester(String(guestSem), { skipCloud: true });
+          if (uid) {
+            try {
+              localStorage.setItem('bca-college-' + uid, guestCol);
+              localStorage.setItem('bca-sem-' + uid, String(guestSem));
+              localStorage.setItem('bca-onboarded-' + uid, 'true');
+              localStorage.setItem('bca-onboarded', 'true');
+            } catch(e) {}
+            try { await saveProfileToAccount(); } catch(e) {}
+          }
+          try { await afterAccountAuth(); } catch(e) {}
+          showDashboardApp();
+          return;
+        }
+
         hideDashboardApp();
         localStorage.removeItem('bca-onboarded');
         if (uid) localStorage.removeItem('bca-onboarded-' + uid);
-        state.college = 'all';
-        state.profileSemester = '';
-        state.finderSemester = '';
-        openOnboardingFlow(true, 'welcome');
+        if (!hasValidGuestCol) {
+          state.college = '';
+          state.onboardingCollege = '';
+        } else {
+          state.college = guestCol;
+          state.onboardingCollege = guestCol;
+        }
+        if (!hasValidGuestSem) {
+          state.profileSemester = '';
+          state.finderSemester = '';
+        }
+        const targetStep = hasValidGuestCol ? 'step2' : (hasValidGuestSem ? 'step1' : 'welcome');
+        openOnboardingFlow(true, targetStep);
         return;
       }
 
@@ -2906,14 +2938,27 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
           try { await afterAccountAuth(); } catch(e) {}
           showDashboardApp();
         } else {
-          // User has not completed onboarding -> MUST enter Step 1 (Welcome Screen)
+          // User has missing or invalid college/semester -> jump straight to the missing onboarding step
           hideDashboardApp();
           localStorage.removeItem('bca-onboarded');
           localStorage.removeItem('bca-onboarded-' + uid);
-          state.college = 'all';
-          state.profileSemester = '';
-          state.finderSemester = '';
-          openOnboardingFlow(true, 'welcome');
+          const curCol = state.college || localStorage.getItem('bca-college-' + uid) || localStorage.getItem('bca-college') || '';
+          const curSem = state.profileSemester || localStorage.getItem('bca-sem-' + uid) || localStorage.getItem('bca-sem') || '';
+          const hasCol = isValidCollegeName(curCol);
+          const hasSem = isValidSemesterValue(curSem);
+          if (!hasCol) {
+            state.college = '';
+            state.onboardingCollege = '';
+          } else {
+            state.college = curCol;
+            state.onboardingCollege = curCol;
+          }
+          if (!hasSem) {
+            state.profileSemester = '';
+            state.finderSemester = '';
+          }
+          const targetStep = hasCol && !hasSem ? 'step2' : (!hasCol && hasSem ? 'step1' : 'welcome');
+          openOnboardingFlow(true, targetStep);
         }
         return;
       }
@@ -3044,7 +3089,8 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       }catch(e){/* select fail — neeche upsert se aage badho */}
       const email=(accountSession.email||'').toLowerCase();
       let storedUsername='';try{storedUsername=localStorage.getItem('bca-username')||''}catch(e){}
-      const row={uid,email,name:(accountSession.displayName||storedUsername||''),...(storedUsername?{username:storedUsername.toLowerCase()}:{}),college:'all',semester:null,is_email_verified:!!isVerifiedUser(accountSession),updated_at:new Date().toISOString()};
+      const safeCollege=isValidCollegeName(state.college)?state.college:'';
+      const row={uid,email,name:(accountSession.displayName||storedUsername||''),...(storedUsername?{username:storedUsername.toLowerCase()}:{}),college:safeCollege,semester:null,is_email_verified:!!isVerifiedUser(accountSession),updated_at:new Date().toISOString()};
       try{
         const{error}=await supabaseClient.from('user_profiles').upsert(row,{onConflict:'uid'});
         if(error)throw error;
@@ -3062,7 +3108,8 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
          chahiye (college='all', semester, is_email_verified) — is profile par
          username login, profile sync aur push targeting depend karti hai.
          Transient network/DB failure par EK baar retry (silent drop nahi). */
-      const profileRow={uid,email,name:profileName,...(storedUsername?{username:storedUsername.toLowerCase()}:{}),college:state.college||'all',semester:sem,...(avatar?{avatar_url:avatar}:{}),is_email_verified:!!(accountSession&&isVerifiedUser(accountSession)),updated_at:new Date().toISOString()};
+      const safeProfileCollege=isValidCollegeName(state.college)?state.college:'';
+      const profileRow={uid,email,name:profileName,...(storedUsername?{username:storedUsername.toLowerCase()}:{}),college:safeProfileCollege,semester:sem,...(avatar?{avatar_url:avatar}:{}),is_email_verified:!!(accountSession&&isVerifiedUser(accountSession)),updated_at:new Date().toISOString()};
       try{const{error}=await supabaseClient.from('user_profiles').upsert(profileRow,{onConflict:'uid'});if(error)throw error}catch(e){try{await supabaseClient.from('user_profiles').upsert(profileRow,{onConflict:'uid'})}catch(e2){console.warn('[BCAPrime] user_profiles sync failed:',e2&&e2.message)}}
     }
     /* ================== WhatsApp-style new-device approval ==================
@@ -6977,6 +7024,21 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         if(s1)s1.classList.remove('active');
         if(s2)s2.classList.remove('active');
         if(sN)sN.classList.remove('active');
+      } else if(startStep==='step2' && s2){
+        if(modal)modal.classList.remove('is-welcome');
+        if(shell)shell.classList.remove('is-welcome');
+        if(sW)sW.classList.remove('active');
+        if(s1)s1.classList.remove('active');
+        s2.classList.add('active');
+        if(sN)sN.classList.remove('active');
+        const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
+        const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
+        const p3=$('obProgSeg3');if(p3)p3.classList.add('active');
+        const p4=$('obProgSeg4');if(p4)p4.classList.remove('active');
+        const track=$('obTrack');if(track)track.classList.add('step2');
+        if(state.onboardingCollege && typeof chooseOnboardingCollege==='function'){
+          chooseOnboardingCollege(state.onboardingCollege);
+        }
       } else {
         if(modal)modal.classList.remove('is-welcome');
         if(shell)shell.classList.remove('is-welcome');
@@ -6988,9 +7050,9 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         const p2=$('obProgSeg2');if(p2)p2.classList.add('active');
         const p3=$('obProgSeg3');if(p3)p3.classList.remove('active');
         const p4=$('obProgSeg4');if(p4)p4.classList.remove('active');
+        const track=$('obTrack');if(track)track.classList.remove('step2');
       }
 
-      const track=$('obTrack');if(track)track.classList.remove('step2');
       document.querySelectorAll('#onboardingSemesters .ob-sem-card').forEach(b=>b.classList.remove('selected'));
       renderOnboardingColleges();
       if(modal)modal.classList.add('open');
