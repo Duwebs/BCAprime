@@ -48,7 +48,15 @@ function getCollegeBadgeData(id, name) {
   if (typeof window !== 'undefined' && window.BCA_COLLEGES_MODULE && window.BCA_COLLEGES_MODULE.getCollegeBadgeData) {
     return window.BCA_COLLEGES_MODULE.getCollegeBadgeData(id, name);
   }
-  return { monogram: (name && name.slice(0, 2).toUpperCase()) || 'BC', color: '#2563eb' };
+  return { monogram: (name && name.slice(0, 2).toUpperCase()) || 'BC', color: '#2563eb', logo: null };
+}
+function renderCollegeLogoBadge(id, name, opts) {
+  if (typeof window !== 'undefined' && window.BCA_COLLEGES_MODULE && window.BCA_COLLEGES_MODULE.renderCollegeLogoBadge) {
+    return window.BCA_COLLEGES_MODULE.renderCollegeLogoBadge(id, name, opts);
+  }
+  const b = getCollegeBadgeData(id, name);
+  const cls = (opts && opts.className) || 'bca-college-logo-badge';
+  return `<span class="${cls}" style="background:${b.color};">${b.monogram}</span>`;
 }
 
 /* Dynamic college synchronization with Supabase custom_colleges */
@@ -3561,6 +3569,16 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       syncProfileUI();
       const colObj = (colleges.find(c=>c[0]===state.college)||colleges[0]);
       if($('profileCollege')) $('profileCollege').textContent = colObj[1];
+      const profColIcon = document.querySelector('#profileCollegeRow .profile-row-icon');
+      if (profColIcon) {
+        if (state.college && state.college !== 'all') {
+          profColIcon.innerHTML = renderCollegeLogoBadge(state.college, colObj[1], { className: 'profile-college-logo-badge' });
+          profColIcon.classList.add('has-college-logo');
+        } else {
+          profColIcon.innerHTML = '<i class="fa-solid fa-building-columns"></i>';
+          profColIcon.classList.remove('has-college-logo');
+        }
+      }
       if($('profileSaved')) $('profileSaved').textContent = state.saved.length;
       if(accountSession){
         loadMyUploads().then(items => {
@@ -4853,7 +4871,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     function toggleProfileCard(event){if(event)event.stopPropagation();const pop=$('profilePop');if(!pop)return;const willShow=pop.hidden;if(willShow){const av=$('popAvatar');if(av)av.src=getAvatar();const n=$('popName');if(n)n.textContent=accountSession?getUserName(accountSession):'Guest';const m=$('popMail');if(m)m.textContent=accountSession&&accountSession.email?accountSession.email:'Browsing as guest';const c=$('popCollege');if(c)c.textContent=(colleges.find(cc=>cc[0]===state.college)||colleges[0])[1];const profSem=state.profileSemester||getProfileSemester();const s=$('popSem');if(s)s.textContent=profSem?('Semester '+profSem):'All semesters';}const lo=$('popLogoutBtn');if(lo)lo.hidden=!accountSession;const lb=$('popLoginBtn');if(lb)lb.hidden=!!accountSession;const sc=$('popScanBtn');if(sc)sc.hidden=isGuestMode();pop.hidden=!willShow}
     function hideProfileCard(){const pop=$('profilePop');if(pop&&!pop.hidden)pop.hidden=true}
     async function logoutFromPop(){hideProfileCard();openLogoutConfirm()}
-    function renderColleges(query=''){const q=query.toLowerCase();const ranked=[...colleges].filter(c=>c[0]!=='all').sort((a,b)=>{if(a[0]==='avviare')return -1;if(b[0]==='avviare')return 1;return a[1].localeCompare(b[1])});$('collegeList').innerHTML=ranked.filter(c=>c[1].toLowerCase().includes(q)).map(c=>`<button class="college-option ${state.college===c[0]?'selected':''}" onclick="selectCollege('${c[0]}')"><span><b>${escHtml(c[1])}</b><small>BCA resources</small></span><i class="fa-solid ${state.college===c[0]?'fa-circle-check':'fa-chevron-right'}"></i></button>`).join('')}
+    function renderColleges(query=''){const q=query.toLowerCase();const ranked=[...colleges].filter(c=>c[0]!=='all').sort((a,b)=>{if(a[0]==='avviare')return -1;if(b[0]==='avviare')return 1;return a[1].localeCompare(b[1])});$('collegeList').innerHTML=ranked.filter(c=>c[1].toLowerCase().includes(q)).map(c=>`<button class="college-option bca-pressable ${state.college===c[0]?'selected':''}" onclick="selectCollege('${c[0]}')">${renderCollegeLogoBadge(c[0],c[1],{className:'college-option-badge'})}<span style="flex:1;min-width:0;text-align:left"><b>${escHtml(c[1])}</b><small>BCA resources</small></span><i class="fa-solid ${state.college===c[0]?'fa-circle-check':'fa-chevron-right'}"></i></button>`).join('');if(window.BCA_UI&&typeof window.BCA_UI.initPressable==='function'){$('collegeList').querySelectorAll('.bca-pressable').forEach(el=>window.BCA_UI.initPressable(el));}}
     function selectCollege(id){state.college=id;localStorage.setItem('bca-college',id);if($('collegeLabel'))$('collegeLabel').textContent=(colleges.find(c=>c[0]===id)||['',id])[1];closeModals();renderSubjectFilter();render();saveProfileToAccount()}
     async function submitCustomCollegeWorkflow(name) {
       const cleanName = String(name || '').trim();
@@ -7091,10 +7109,9 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
 
       container.innerHTML=filtered.map(c=>{
         const isSelected=state.onboardingCollege===c[0];
-        const badge=getCollegeBadgeData(c[0],c[1]);
         return `
           <button type="button" class="ob-college-card bca-pressable ${isSelected?'selected':''}" onclick="chooseOnboardingCollege('${c[0]}')">
-            <span class="ob-college-badge" style="background:${badge.color};">${badge.monogram}</span>
+            ${renderCollegeLogoBadge(c[0],c[1],{className:'ob-college-badge'})}
             <span class="ob-college-details">
               <b class="ob-college-name">${escHtml(c[1])}</b>
               <small class="ob-college-sub">BCA resources</small>
@@ -8499,7 +8516,7 @@ if (document.readyState === 'loading') {
           </div>
         </div>
         <div class="peer-card-college-row">
-          <span class="peer-college-badge" style="background:${_escape(badge.color)}">${_escape(badge.monogram||initials)}</span>
+          ${renderCollegeLogoBadge(p.college, _collegeName(p.college), { className: "peer-college-badge" })}
           <span class="peer-college-text">${_escape(_collegeName(p.college))}</span>
           ${p.semester ? `<span class="peer-sem-badge">Sem ${_escape(String(p.semester))}</span>` : ""}
         </div>
