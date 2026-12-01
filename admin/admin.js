@@ -2226,8 +2226,9 @@ function renderSubjects(){
       <span class="sc-code">${s.code ? escapeHtml(s.code) : '<i>No code</i>'}</span>
       <span class="sc-meta">Semester ${s.semester} &middot; ${escapeHtml(subjectCollegesMap[s.college] || s.college || 'All colleges')}</span>
       <div class="row-actions sc-actions">
-        <button class="button" onclick="openSubjectModal(findSubject(${s.id}))"><i class="fa-solid fa-pen"></i> Edit</button>
-        <button class="button danger" onclick="deleteSubject(${s.id})"><i class="fa-solid fa-trash"></i> Delete</button>
+        ${!isPublic ? `<button class="button primary bca-pressable" onclick="approvePendingSubject(${s.id})"><i class="fa-solid fa-check"></i> Approve</button>` : ''}
+        <button class="button bca-pressable" onclick="openSubjectModal(findSubject(${s.id}))"><i class="fa-solid fa-pen"></i> Edit</button>
+        <button class="button danger bca-pressable" onclick="deleteSubject(${s.id})"><i class="fa-solid fa-trash"></i> Delete</button>
       </div>
     </div>`;
   }).join('');
@@ -2323,7 +2324,18 @@ async function loadPendingSubjects(){
 
 async function approvePendingSubject(id){
   if (!adminSupabaseClient) return;
-  await adminSupabaseClient.from('subjects').update({ status: 'approved', is_public: true }).eq('id', id);
+  const { error } = await adminSupabaseClient.from('subjects').update({ status: 'approved', is_public: true }).eq('id', id);
+  if (error) {
+    if (typeof showToast === 'function') showToast('Failed to approve subject: ' + error.message, 'error');
+    return;
+  }
+  const idx = subjects.findIndex(sub => String(sub.id) === String(id));
+  if (idx !== -1) {
+    subjects[idx] = { ...subjects[idx], status: 'approved', is_public: true };
+    renderSubjects();
+    updatePendingBadge();
+  }
+  if (typeof showToast === 'function') showToast('Subject approved and made public!', 'success');
   await loadSubjects();
 }
 

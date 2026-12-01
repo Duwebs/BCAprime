@@ -198,11 +198,11 @@ window.sendAdminTelegramAlert = sendAdminTelegramAlert;
     }
     function getCustomSubjects(sem){
       try{
-        const fromCloud=cloudSubjects.filter(s=>sem==null||sem===''||sem==='all'||String(s.semester)===String(sem)).map(s=>s.name);
+        const fromCloud=cloudSubjects.filter(s=>(sem==null||sem===''||sem==='all'||String(s.semester)===String(sem))&&collegeMatchesFilter(s.college)).map(s=>s.name);
         let fromLocal=[];
         try{
           const list=JSON.parse(localStorage.getItem('bca-custom-subjects')||'[]');
-          fromLocal=list.filter(s=>sem==null||sem===''||sem==='all'||String(s.semester)===String(sem)).map(s=>s.name);
+          fromLocal=list.filter(s=>(sem==null||sem===''||sem==='all'||String(s.semester)===String(sem))&&(!s.college||collegeMatchesFilter(s.college))).map(s=>s.name);
         }catch(e){}
         return [...new Set([...fromCloud,...fromLocal])];
       }catch(error){return[]}
@@ -213,8 +213,9 @@ window.sendAdminTelegramAlert = sendAdminTelegramAlert;
       try{
         const existing=JSON.parse(localStorage.getItem('bca-custom-subjects')||'[]');
         const norm=normSubject(clean);
-        if(!existing.some(s=>String(s.semester)===String(sem)&&normSubject(s.name)===norm)){
-          existing.push({semester:Number(sem),name:clean,created_at:Date.now()});
+        const col=state.college||'all';
+        if(!existing.some(s=>String(s.semester)===String(sem)&&normSubject(s.name)===norm&&(!s.college||s.college===col))){
+          existing.push({semester:Number(sem),name:clean,college:col,created_at:Date.now()});
           localStorage.setItem('bca-custom-subjects',JSON.stringify(existing));
         }
       }catch(e){}
@@ -1451,7 +1452,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       </button>`;
 
       if(!subjects.length){
-        wrap.innerHTML='<div class="subject-empty"><i class="fa-solid fa-layer-group"></i><br>Pick your semester in Profile — your subjects will show up here 📚</div>'+addCardHtml;
+        const emptyMsg=profSem
+          ?'No subjects for your college in Semester '+profSem+' yet — add your own subject card!'
+          :'Pick your semester in Profile — your subjects will show up here 📚';
+        wrap.innerHTML='<div class="subject-empty"><i class="fa-solid fa-layer-group"></i><br>'+emptyMsg+'</div>'+addCardHtml;
         if(window.BCA_UI&&typeof window.BCA_UI.initPressable==='function'){
           wrap.querySelectorAll('.bca-pressable').forEach(el=>window.BCA_UI.initPressable(el));
         }
