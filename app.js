@@ -64,9 +64,17 @@ let approvedCustomColleges = [];
 async function loadCloudColleges() {
   if (!supabaseClient) return;
   try {
-    const { data, error } = await supabaseClient.from('custom_colleges').select('id, name, status').eq('status', 'approved');
+    let { data, error } = await supabaseClient.from('custom_colleges').select('id, name, status, logo_url').eq('status', 'approved');
+    if (error) {
+      const fallback = await supabaseClient.from('custom_colleges').select('id, name, status').eq('status', 'approved');
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (!error && Array.isArray(data)) {
       approvedCustomColleges = data;
+      if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.registerCustomCollegeLogos === 'function') {
+        window.BCA_COLLEGES_MODULE.registerCustomCollegeLogos(data);
+      }
       syncGlobalCollegesList();
       renderColleges();
       renderOnboardingColleges();

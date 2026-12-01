@@ -147,6 +147,9 @@ async function loadApprovedCustomCollegesAdmin() {
 
     customCollegesQueue = Array.isArray(data) ? data : [];
     const approved = customCollegesQueue.filter(c => c.status === 'approved' || c.is_approved === true);
+    if (window.BCA_COLLEGES_MODULE && typeof window.BCA_COLLEGES_MODULE.registerCustomCollegeLogos === 'function') {
+      window.BCA_COLLEGES_MODULE.registerCustomCollegeLogos(approved);
+    }
     const baseColleges = (window.BCA_COLLEGES_MODULE && window.BCA_COLLEGES_MODULE.BCA_BASE_COLLEGES)
       ? window.BCA_COLLEGES_MODULE.BCA_BASE_COLLEGES
       : BCA_COLLEGES_MOD.BCA_BASE_COLLEGES;
@@ -623,6 +626,118 @@ async function deleteCustomCollege(id, name, btn) {
     }
   }
 }
+
+function previewAdminCollegeLogo(input) {
+  const preview = document.getElementById('adminCollegeLogoPreview');
+  if (!preview) return;
+  const file = input && input.files && input.files[0];
+  if (!file) {
+    preview.style.display = 'none';
+    preview.innerHTML = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    preview.innerHTML = `<img src="${e.target.result}" alt="Preview" style="width:100%;height:100%;object-fit:contain;">`;
+    preview.style.display = 'inline-flex';
+  };
+  reader.readAsDataURL(file);
+}
+window.previewAdminCollegeLogo = previewAdminCollegeLogo;
+
+async function addCustomCollegeAdmin(event) {
+  if (event) event.preventDefault();
+  const nameInput = document.getElementById('adminNewCollegeName');
+  const codeInput = document.getElementById('adminNewCollegeCode');
+  const fileInput = document.getElementById('adminNewCollegeLogo');
+  const btn = document.getElementById('adminAddCollegeBtn');
+  const preview = document.getElementById('adminCollegeLogoPreview');
+
+  const name = (nameInput && nameInput.value || '').trim();
+  const shortCode = (codeInput && codeInput.value || '').trim();
+  const file = fileInput && fileInput.files && fileInput.files[0];
+
+  if (!name) {
+    showAdminToast('Please enter a college or university name.', 'error');
+    if (nameInput) nameInput.focus();
+    return;
+  }
+  if (!file) {
+    showAdminToast('Please select a valid college logo image.', 'error');
+    if (fileInput) fileInput.focus();
+    return;
+  }
+  if (!/^image\/(png|jpeg|jpg|webp|svg\+xml)$/i.test(file.type) && !/\.(png|jpe?g|webp|svg)$/i.test(file.name)) {
+    showAdminToast('Unsupported file format. Use PNG, JPG, WEBP, or SVG.', 'error');
+    return;
+  }
+
+  // Case-insensitive duplicate check
+  const normName = name.toLowerCase();
+  const slug = (window.BCA_COLLEGES_MODULE && window.BCA_COLLEGES_MODULE.slugifyCollege)
+    ? window.BCA_COLLEGES_MODULE.slugifyCollege(name)
+    : normName.replace(/[^a-z0-9]+/g, '-');
+  const existingList = Array.isArray(dynamicCollegesList) ? dynamicCollegesList : [];
+  const isDup = existingList.some(c =>
+    String(c[1] || '').trim().toLowerCase() === normName ||
+    String(c[0] || '').trim().toLowerCase() === slug ||
+    String(c[0] || '').trim().toLowerCase() === ('custom-' + slug)
+  );
+  if (isDup) {
+    showAdminToast(`"${name}" already exists in the college directory.`, 'error');
+    return;
+  }
+
+  if (!adminSupabaseClient) {
+    showAdminToast('Supabase client is not initialized.', 'error');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+  }
+
+  try {
+    const logoDataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(e.target.result);
+      reader.onerror = () => reject(new Error('Failed to read logo file.'));
+      reader.readAsDataURL(file);
+    });
+
+    const payload = {
+      name: name,
+      status: 'approved',
+      logo_url: logoDataUrl
+    };
+    if (shortCode) payload.short_code = shortCode.toUpperCase();
+
+    let { error } = await adminSupabaseClient.from('custom_colleges').insert(payload);
+    if (error) {
+      // Fallback if short_code or logo_url columns aren't present yet
+      const minimal = { name: name, status: 'approved', logo_url: logoDataUrl };
+      const retry = await adminSupabaseClient.from('custom_colleges').insert(minimal);
+      error = retry.error;
+    }
+    if (error) throw error;
+
+    showAdminToast(`"${name}" added with logo and synced to onboarding! ✓`, 'success');
+    if (nameInput) nameInput.value = '';
+    if (codeInput) codeInput.value = '';
+    if (fileInput) fileInput.value = '';
+    if (preview) { preview.style.display = 'none'; preview.innerHTML = ''; }
+    await loadApprovedCustomCollegesAdmin();
+  } catch (err) {
+    showAdminToast('Failed to add college: ' + (err.message || 'Database error'), 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-plus"></i> Add College';
+    }
+  }
+}
+window.addCustomCollegeAdmin = addCustomCollegeAdmin;
 
 window.loadApprovedCustomCollegesAdmin = loadApprovedCustomCollegesAdmin;
 window.loadCustomCollegesAdmin = loadApprovedCustomCollegesAdmin;
