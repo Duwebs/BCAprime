@@ -394,6 +394,19 @@
   transform: translateY(0) scale(1);
 }
 
+[data-theme="light"] .bca-toast,
+html:not([data-theme="dark"]) .bca-toast {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+[data-theme="dark"] .bca-toast {
+  background-color: #161b22;
+  color: #f0f6fc;
+  border-color: #30363d;
+}
+
 .bca-toast.is-hiding {
   opacity: 0;
   transform: translateY(12px) scale(0.95);

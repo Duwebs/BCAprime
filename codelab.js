@@ -774,7 +774,7 @@ loadDashboard();`
     if (window.BCA_UI && window.BCA_UI.Toast) {
       if (type === 'success') window.BCA_UI.Toast.success(msg);
       else if (type === 'error') window.BCA_UI.Toast.error(msg);
-      else window.BCA_UI.Toast.show(msg);
+      else window.BCA_UI.Toast.info(msg);
     } else if (typeof window.toast === 'function') {
       window.toast(msg);
     } else {
@@ -2186,9 +2186,18 @@ loadDashboard();`
     const openAllBtn = document.getElementById('primecodeOpenAllLangsBtn');
     if (openAllBtn) {
       openAllBtn.addEventListener('click', () => {
-        openLanguage('python');
+        triggerHaptic(10);
+        notify("We're working on the full compiler right now. Stay tuned!", 'info');
       });
     }
+
+    // Upgrade editor to CodeMirror 6 as soon as the async module finishes loading
+    window.addEventListener('primecodemirror:ready', () => {
+      if (state.isOpen && state.activeLang) {
+        const activeKey = state.activeLang === 'html' ? state.activeWebFile : state.activeLang;
+        syncCodeMirror(activeKey, getActiveCode());
+      }
+    });
 
     // 6. Workspace Header Back Button (returns to Language Picker)
     const backBtn = document.getElementById('primecodeBackBtn');
@@ -2349,7 +2358,7 @@ loadDashboard();`
     const editorWrap = document.getElementById('primecodeEditorWrapper');
     if (editorWrap) {
       editorWrap.addEventListener('click', (e) => {
-        if (!e.target.closest('#primecodeLineNumbers')) {
+        if (!e.target.closest('#primecodeLineNumbers') && !e.target.closest('.cm-content') && e.target.id !== 'primecodeEditor') {
           if (window.PrimeCodeMirror && window.PrimeCodeMirror.isReady && state.cmInitialized) {
             window.PrimeCodeMirror.focus();
           } else {
