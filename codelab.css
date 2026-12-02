@@ -2414,17 +2414,69 @@ html:not([data-theme="dark"]) .primecode-line-numbers {
   vertical-align: middle;
 }
 
+.primecode-highlight-layer {
+  position: absolute;
+  top: 0;
+  left: 44px;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 14px 16px 100px 16px;
+  font-family: 'Geist Mono', 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+  tab-size: 2;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  color: #e2e8f0;
+  z-index: 1;
+}
+
+[data-theme="light"] .primecode-highlight-layer,
+html:not([data-theme="dark"]) .primecode-highlight-layer {
+  color: #0f172a;
+}
+
+/* VS Code Dark+ & Light+ Syntax Tokens */
+.hl-kw  { color: #c586c0; font-weight: 500; }
+.hl-str { color: #ce9178; }
+.hl-cmt { color: #6a9955; font-style: italic; }
+.hl-num { color: #b5cea8; }
+.hl-fn  { color: #dcdcaa; }
+.hl-tag { color: #569cd6; }
+.hl-attr { color: #9cdcfe; }
+
+[data-theme="light"] .hl-kw,
+html:not([data-theme="dark"]) .hl-kw  { color: #af00db; font-weight: 500; }
+[data-theme="light"] .hl-str,
+html:not([data-theme="dark"]) .hl-str { color: #a31515; }
+[data-theme="light"] .hl-cmt,
+html:not([data-theme="dark"]) .hl-cmt { color: #008000; font-style: italic; }
+[data-theme="light"] .hl-num,
+html:not([data-theme="dark"]) .hl-num { color: #098658; }
+[data-theme="light"] .hl-fn,
+html:not([data-theme="dark"]) .hl-fn  { color: #795e26; }
+[data-theme="light"] .hl-tag,
+html:not([data-theme="dark"]) .hl-tag { color: #800000; }
+[data-theme="light"] .hl-attr,
+html:not([data-theme="dark"]) .hl-attr { color: #e50000; }
+
 .primecode-editor-textarea {
+  position: relative;
+  z-index: 2;
   flex: 1;
   height: 100%;
   width: 100%;
-  padding: 14px 16px;
+  padding: 14px 16px 100px 16px;
   border: none;
   outline: none;
   resize: none;
-  background: transparent;
-  color: #f1f5f9;
-  font-family: 'JetBrains Mono', monospace;
+  background: transparent !important;
+  color: transparent !important;
+  caret-color: #60a5fa;
+  font-family: 'Geist Mono', 'JetBrains Mono', 'Fira Code', monospace;
   font-size: 13.5px;
   line-height: 1.6;
   tab-size: 2;
@@ -2437,9 +2489,14 @@ html:not([data-theme="dark"]) .primecode-line-numbers {
   -webkit-user-select: text !important;
 }
 
+.primecode-editor-textarea::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: transparent;
+}
+
 [data-theme="light"] .primecode-editor-textarea,
 html:not([data-theme="dark"]) .primecode-editor-textarea {
-  color: #0f172a;
+  color: transparent !important;
   caret-color: #2563eb;
 }
 

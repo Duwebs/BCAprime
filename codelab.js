@@ -686,42 +686,81 @@ loadDashboard();`
     consoleStateByLang: {}
   };
 
-  // ---- CodeMirror 6 Bridge Helpers ----
+  // ---- Lightweight VS Code-Style Syntax Highlighter (100% Native Mobile & Desktop) ----
+  function highlightSyntax(code, langKey) {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const text = String(code || '');
+    if (!text) return '\n';
+    const lang = String(langKey || 'python').toLowerCase();
+
+    if (lang === 'html') {
+      const htmlRe = /(<!--[\s\S]*?-->)|(<\/?[a-zA-Z0-9-]+)|(\s[a-zA-Z-]+(?==))|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g;
+      let out = '';
+      let last = 0;
+      let m;
+      while ((m = htmlRe.exec(text)) !== null) {
+        if (m.index > last) out += esc(text.slice(last, m.index));
+        if (m[1]) out += `<span class="hl-cmt">${esc(m[1])}</span>`;
+        else if (m[2]) out += `<span class="hl-tag">${esc(m[2])}</span>`;
+        else if (m[3]) out += `<span class="hl-attr">${esc(m[3])}</span>`;
+        else if (m[4]) out += `<span class="hl-str">${esc(m[4])}</span>`;
+        last = htmlRe.lastIndex;
+      }
+      if (last < text.length) out += esc(text.slice(last));
+      return out + '\n';
+    }
+
+    const kwList = lang === 'mysql' || lang === 'sql'
+      ? '\\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|DROP|ALTER|JOIN|INNER|LEFT|RIGHT|ON|GROUP|BY|ORDER|ASC|DESC|LIMIT|AS|AND|OR|NOT|NULL|PRIMARY|KEY|INT|VARCHAR|DECIMAL|FLOAT|TEXT|DEFAULT|COUNT|SUM|AVG|MAX|MIN|HAVING|DISTINCT)\\b'
+      : '\\b(import|from|export|default|function|return|const|let|var|if|else|elif|for|while|do|switch|case|break|continue|class|public|private|protected|static|void|int|double|float|char|bool|boolean|String|string|vector|using|namespace|std|include|define|def|print|echo|foreach|as|new|try|catch|finally|throw|async|await|true|false|null|None|True|False|endl|cout|cin|printf|scanf|main)\\b';
+
+    const tokenRe = new RegExp(
+      `(\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*|#[^\\n]*|--[^\\n]*)|("(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|\`(?:\\\\.|[^\`\\\\])*\`)|(${kwList})|\\b(\\d+(?:\\.\\d+)?)\\b|\\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\\s*\\()`,
+      lang === 'mysql' || lang === 'sql' ? 'gi' : 'g'
+    );
+
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = tokenRe.exec(text)) !== null) {
+      if (m.index > last) out += esc(text.slice(last, m.index));
+      if (m[1]) out += `<span class="hl-cmt">${esc(m[1])}</span>`;
+      else if (m[2]) out += `<span class="hl-str">${esc(m[2])}</span>`;
+      else if (m[3]) out += `<span class="hl-kw">${esc(m[3])}</span>`;
+      else if (m[5]) out += `<span class="hl-num">${esc(m[5])}</span>`;
+      else if (m[6]) out += `<span class="hl-fn">${esc(m[6])}</span>`;
+      else out += esc(m[0]);
+      last = tokenRe.lastIndex;
+    }
+    if (last < text.length) out += esc(text.slice(last));
+    return out + '\n';
+  }
+
+  function updateSyntaxHighlight(code, langKey) {
+    const hlLayer = document.getElementById('primecodeHighlightLayer');
+    if (hlLayer) {
+      hlLayer.innerHTML = highlightSyntax(code, langKey);
+      hlLayer.style.fontSize = state.fontSize;
+    }
+  }
+
+  // ---- Editor Sync (Native Textarea + VS Code Highlight Overlay) ----
   function syncCodeMirror(langKey, code) {
     const mountEl = document.getElementById('primecodeCodeMirrorMount');
     const editor = document.getElementById('primecodeEditor');
     const lineNumbers = document.getElementById('primecodeLineNumbers');
-
-    if (window.PrimeCodeMirror && window.PrimeCodeMirror.isReady && mountEl) {
-      if (!state.cmInitialized) {
-        if (editor) editor.style.display = 'none';
-        if (lineNumbers) lineNumbers.style.display = 'none';
-        mountEl.style.display = 'flex';
-
-        window.PrimeCodeMirror.createEditor(
-          mountEl,
-          code,
-          langKey,
-          state.fontSize,
-          (newCode) => {
-            const activeKey = state.activeLang === 'html' ? state.activeWebFile : state.activeLang;
-            saveCode(activeKey, newCode);
-            if (editor) editor.value = newCode;
-          }
-        );
-        state.cmInitialized = true;
-      } else {
-        if (editor) editor.style.display = 'none';
-        if (lineNumbers) lineNumbers.style.display = 'none';
-        mountEl.style.display = 'flex';
-        window.PrimeCodeMirror.setLanguage(langKey);
-        window.PrimeCodeMirror.setCode(code);
-      }
-    } else {
-      // Fallback: If CodeMirror is still loading or unavailable, ensure native textarea is active
-      if (mountEl) mountEl.style.display = 'none';
-      if (editor) editor.style.display = 'block';
-      if (lineNumbers) lineNumbers.style.display = 'block';
+    state.cmInitialized = false;
+    if (mountEl) mountEl.style.display = 'none';
+    if (editor) {
+      editor.style.display = 'block';
+      editor.value = code;
+      editor.style.fontSize = state.fontSize;
+      updateSyntaxHighlight(code, langKey);
+    }
+    if (lineNumbers) {
+      lineNumbers.style.display = 'block';
+      lineNumbers.style.fontSize = state.fontSize;
+      updateLineNumbers(editor, lineNumbers);
     }
   }
 
@@ -2254,12 +2293,19 @@ loadDashboard();`
     const lineNumbers = document.getElementById('primecodeLineNumbers');
     if (editor) {
       editor.addEventListener('input', () => {
-        saveCode(state.activeLang === 'html' ? state.activeWebFile : state.activeLang, editor.value);
+        const activeKey = state.activeLang === 'html' ? state.activeWebFile : state.activeLang;
+        saveCode(activeKey, editor.value);
         updateLineNumbers(editor, lineNumbers);
+        updateSyntaxHighlight(editor.value, activeKey);
       });
 
       editor.addEventListener('scroll', () => {
         if (lineNumbers) lineNumbers.scrollTop = editor.scrollTop;
+        const hlLayer = document.getElementById('primecodeHighlightLayer');
+        if (hlLayer) {
+          hlLayer.scrollTop = editor.scrollTop;
+          hlLayer.scrollLeft = editor.scrollLeft;
+        }
       });
 
       // Keyboard enhancements: Tab key, bracket pairing
