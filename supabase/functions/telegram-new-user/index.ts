@@ -92,23 +92,67 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 4. Filter: Only fire for real new signups (INSERT events)
-  // Database Webhooks provide body.type ('INSERT', 'UPDATE', 'DELETE')
-  if (body.type && body.type !== 'INSERT') {
-    return new Response(
-      JSON.stringify({
-        ignored: true,
-        reason: `Ignored ${body.type} event. Telegram alerts only trigger for new signups (INSERT).`,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    );
-  }
+  const BLOCKED_COLLEGES = new Set([
+    'all', 'all college', 'all colleges', 'other', 'others', 'none', 'n/a', 'na', 'unknown', 'test', 'null', 'undefined'
+  ]);
+  const isValidCollege = (val: unknown): boolean => {
+    const raw = String(val || '').trim();
+    if (!raw) return false;
+    return !BLOCKED_COLLEGES.has(raw.toLowerCase());
+  };
+  const isValidSemester = (val: unknown): boolean => {
+    const s = String(val ?? '').trim();
+    return ['1', '2', '3', '4', '5', '6'].includes(s);
+  };
 
   // Extract record (Database Webhooks place the row inside `body.record`)
   const record = body.record || body;
+  const oldRecord = body.old_record || {};
+  const isTest = Boolean(body.is_test);
+
+  // 4. Filter: Fire once when college & semester are populated (INSERT with both, or first UPDATE populating them)
+  if (!isTest && body.type) {
+    if (body.type === 'INSERT') {
+      if (!isValidCollege(record.college) || !isValidSemester(record.semester)) {
+        return new Response(
+          JSON.stringify({
+            deferred: true,
+            reason: 'Deferred INSERT alert until onboarding saves college and semester.',
+          }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+    } else if (body.type === 'UPDATE') {
+      const nowReady = isValidCollege(record.college) && isValidSemester(record.semester);
+      const wasReady = isValidCollege(oldRecord.college) && isValidSemester(oldRecord.semester);
+      if (!nowReady || wasReady) {
+        return new Response(
+          JSON.stringify({
+            ignored: true,
+            reason: 'Ignored UPDATE event (either not ready yet or already onboarded).',
+          }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+    } else {
+      return new Response(
+        JSON.stringify({
+          ignored: true,
+          reason: `Ignored ${body.type} event.`,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+  }
 
   // Extract email
   const email = (
@@ -131,17 +175,20 @@ Deno.serve(async (req) => {
     (email ? email.split('@')[0] : 'New Student');
 
   const name = String(rawName).trim() || 'New Student';
+  const collegeText = isValidCollege(record.college) ? String(record.college).trim() : '⚠️ Not selected';
+  const semesterText = isValidSemester(record.semester) ? `Semester ${String(record.semester).trim()}` : '⚠️ Not selected';
   const createdAt = record.created_at || record.updated_at || body.created_at || new Date().toISOString();
   const userId = record.id || record.uid || body.userId || body.id || '';
   const timeIST = formatToIST(createdAt);
 
-  const isTest = Boolean(body.is_test);
   const header = isTest
     ? '🧪 *[TEST ALERT] New User Signup — BCAPrime*'
     : '🎉 *New User Signup on BCAPrime!*';
 
   const cleanName = escapeMarkdown(name);
   const cleanEmail = escapeMarkdown(email || 'No email provided');
+  const cleanCollege = escapeMarkdown(collegeText);
+  const cleanSemester = escapeMarkdown(semesterText);
   const uidLine = userId ? `\n🆔 *User ID:* \`${escapeMarkdown(String(userId))}\`` : '';
 
   // Clean, readable Markdown message
@@ -150,6 +197,8 @@ Deno.serve(async (req) => {
     '',
     `👤 *Name:* ${cleanName}`,
     `📧 *Email:* ${cleanEmail}`,
+    `🏫 *College:* ${cleanCollege}`,
+    `📚 *Semester:* ${cleanSemester}`,
     `⏰ *Signup Time:* ${timeIST}${uidLine}`,
     '',
     '🚀 _A new student has joined the BCAPrime community._',
@@ -161,6 +210,8 @@ Deno.serve(async (req) => {
     '',
     `Name: ${name}`,
     `Email: ${email || 'No email provided'}`,
+    `College: ${collegeText}`,
+    `Semester: ${semesterText}`,
     `Signup Time: ${timeIST}${userId ? `\nUser ID: ${userId}` : ''}`,
   ].join('\n');
 
