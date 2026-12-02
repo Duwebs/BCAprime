@@ -3946,8 +3946,11 @@ function showAdminToast(message, type = 'info') {
 let currentStudentSemFilter = 'all';
 
 function formatCollegeLabel(code) {
-  if (!code) return 'Avviare Educational Hub';
-  const c = String(code).toLowerCase();
+  if (!code) return 'Not selected';
+  const c = String(code).trim().toLowerCase();
+  if (!c || c === 'all' || c === 'all colleges' || c === 'all college' || c === 'other' || c === 'others' || c === 'none' || c === 'n/a' || c === 'na' || c === 'unknown') {
+    return 'Not selected';
+  }
   return collegeNames[c] || (c.startsWith('custom-') ? 'Custom College' : c.toUpperCase());
 }
 
