@@ -3093,7 +3093,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       }catch(e){/* select fail — neeche upsert se aage badho */}
       const email=(accountSession.email||'').toLowerCase();
       let storedUsername='';try{storedUsername=localStorage.getItem('bca-username')||''}catch(e){}
-      const safeCollege=isValidCollegeName(state.college)?state.college:'';
+      const safeCollege=isValidCollegeName(state.college)?state.college:null;
       const row={uid,email,name:(accountSession.displayName||storedUsername||''),...(storedUsername?{username:storedUsername.toLowerCase()}:{}),college:safeCollege,semester:null,is_email_verified:!!isVerifiedUser(accountSession),updated_at:new Date().toISOString()};
       try{
         const{error}=await supabaseClient.from('user_profiles').upsert(row,{onConflict:'uid'});
@@ -3112,7 +3112,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
          chahiye (college='all', semester, is_email_verified) — is profile par
          username login, profile sync aur push targeting depend karti hai.
          Transient network/DB failure par EK baar retry (silent drop nahi). */
-      const safeProfileCollege=isValidCollegeName(state.college)?state.college:'';
+      const safeProfileCollege=isValidCollegeName(state.college)?state.college:null;
       const profileRow={uid,email,name:profileName,...(storedUsername?{username:storedUsername.toLowerCase()}:{}),college:safeProfileCollege,semester:sem,...(avatar?{avatar_url:avatar}:{}),is_email_verified:!!(accountSession&&isVerifiedUser(accountSession)),updated_at:new Date().toISOString()};
       try{const{error}=await supabaseClient.from('user_profiles').upsert(profileRow,{onConflict:'uid'});if(error)throw error}catch(e){try{await supabaseClient.from('user_profiles').upsert(profileRow,{onConflict:'uid'})}catch(e2){console.warn('[BCAPrime] user_profiles sync failed:',e2&&e2.message)}}
     }
@@ -7456,6 +7456,29 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(chosenSem){
         saveProfileSemester(chosenSem);
       }
+      try{
+        const uidNow=accountUid();
+        if(uidNow&&!localStorage.getItem('bca-signup-alert-sent-'+uidNow)){
+          localStorage.setItem('bca-signup-alert-sent-'+uidNow,'1');
+          const colEntry=colleges.find(c=>c[0]===id);
+          const colName=colEntry?colEntry[1]:(isValidCollegeName(id)?id:'⚠️ Not selected');
+          fetch('/api/telegram-admin-alert',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              type:'new_user',
+              payload:{
+                name:(accountSession&&accountSession.displayName)||localStorage.getItem('bca-username')||'Student',
+                email:(accountSession&&accountSession.email)||'',
+                college:colName,
+                semester:chosenSem,
+                uid:uidNow,
+                signupTime:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})
+              }
+            })
+          }).catch(()=>{});
+        }
+      }catch(e){}
       try{$('onboarding').classList.remove('open');$('onboarding').classList.remove('is-welcome');document.querySelector('.ob-shell')?.classList.remove('is-welcome')}catch(error){}
       try{document.body.classList.remove('bca-onboarding-open')}catch(e){}
       try{

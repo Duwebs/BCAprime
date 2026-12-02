@@ -256,6 +256,27 @@ async function sendAdminTelegramAlert(type, payload = {}) {
       break;
     }
 
+    case 'new_user': {
+      const name = escapeMd(payload.name || 'Student');
+      const email = escapeMd(payload.email || '—');
+      const college = escapeMd(payload.college || '⚠️ Not selected');
+      const semester = payload.semester ? `Semester ${escapeMd(String(payload.semester))}` : '⚠️ Not selected';
+      const uid = escapeMd(payload.uid || '—');
+      const signupTime = escapeMd(payload.signupTime || new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
+      return [
+        `🎉 *New Student Joined BCAPrime!*`,
+        ``,
+        `👤 *Name:* ${name}`,
+        `📧 *Email:* ${email}`,
+        `🏫 *College:* ${college}`,
+        `📚 *Semester:* ${semester}`,
+        `🕒 *Signup Time:* ${signupTime}`,
+        `🆔 *User ID:* \`${uid}\``,
+        ``,
+        `🔗 [Open Admin Console](${ADMIN_URL})`
+      ].join('\n');
+    }
+
     case 'test':
     default: {
       const adminName = escapeMarkdown(payload.admin_name || 'Admin');
