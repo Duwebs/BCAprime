@@ -1253,6 +1253,148 @@ loadDashboard();`
     return [sep, hdr, sep, ...rows, sep, `\n${values.length} row${values.length === 1 ? '' : 's'} in set`].join('\n');
   }
 
+  // ---- Built-in Pure-JS SQL Fallback Engine (when sql.js WASM is unavailable) ----
+  const localSqlTables = {
+    students: {
+      columns: ['id', 'name', 'semester', 'cgpa'],
+      rows: [
+        [1, 'Aarav Sharma', 3, 9.2],
+        [2, 'Priya Patel', 3, 9.5],
+        [3, 'Rohan Verma', 3, 8.4],
+        [4, 'Ananya Gupta', 3, 8.9],
+        [5, 'Kabir Singh', 3, 7.8]
+      ]
+    }
+  };
+
+  function runLocalSqlEngine(query) {
+    const stmts = String(query || '')
+      .replace(/--[^\n]*/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split(';')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    if (!stmts.length) return ['Query executed successfully. (0 statements)'];
+    const outputs = [];
+
+    const parseVal = (raw) => {
+      const t = raw.trim();
+      if (/^NULL$/i.test(t)) return null;
+      if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) {
+        return t.slice(1, -1);
+      }
+      if (!isNaN(Number(t)) && t !== '') return Number(t);
+      return t;
+    };
+
+    const splitArgs = (str) => {
+      const res = [];
+      let cur = '', inQ = false, qChar = '';
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if ((ch === "'" || ch === '"') && !inQ) { inQ = true; qChar = ch; cur += ch; }
+        else if (ch === qChar && inQ) { inQ = false; cur += ch; }
+        else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      if (cur.trim()) res.push(cur.trim());
+      return res;
+    };
+
+    for (const stmt of stmts) {
+      const upper = stmt.toUpperCase();
+      if (upper.startsWith('DROP TABLE')) {
+        const m = stmt.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+        if (!m) throw new Error(`Syntax error near "${stmt.slice(0, 30)}"`);
+        delete localSqlTables[m[1].toLowerCase()];
+        outputs.push(`Table '${m[1]}' dropped.`);
+      } else if (upper.startsWith('CREATE TABLE')) {
+        const m = stmt.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?\s*\(([\s\S]+)\)$/i);
+        if (!m) throw new Error(`Syntax error in CREATE TABLE`);
+        const tName = m[1].toLowerCase();
+        const cols = splitArgs(m[2]).map(c => c.trim().split(/\s+/)[0].replace(/[`"']/g, ''));
+        localSqlTables[tName] = { columns: cols, rows: [] };
+        outputs.push(`Table '${m[1]}' created.`);
+      } else if (upper.startsWith('INSERT INTO')) {
+        const m = stmt.match(/^INSERT\s+INTO\s+[`"']?([a-zA-Z0-9_]+)[`"']?(?:\s*\(([^)]+)\))?\s+VALUES\s+([\s\S]+)$/i);
+        if (!m) throw new Error(`Syntax error in INSERT INTO`);
+        const tName = m[1].toLowerCase();
+        const tbl = localSqlTables[tName];
+        if (!tbl) throw new Error(`no such table: ${m[1]}`);
+        const targetCols = m[2] ? splitArgs(m[2]).map(c => c.replace(/[`"']/g, '').trim()) : tbl.columns;
+        const tuples = [...m[3].matchAll(/\(([^)]+)\)/g)];
+        if (!tuples.length) throw new Error(`No VALUES provided in INSERT`);
+        for (const tp of tuples) {
+          const vals = splitArgs(tp[1]).map(parseVal);
+          const row = tbl.columns.map(col => {
+            const idx = targetCols.findIndex(tc => tc.toLowerCase() === col.toLowerCase());
+            return idx !== -1 ? vals[idx] : null;
+          });
+          tbl.rows.push(row);
+        }
+        outputs.push(`${tuples.length} row${tuples.length === 1 ? '' : 's'} inserted into '${m[1]}'.`);
+      } else if (upper.startsWith('SELECT')) {
+        const m = stmt.match(/^SELECT\s+([\s\S]+?)\s+FROM\s+[`"']?([a-zA-Z0-9_]+)[`"']?(?:\s+WHERE\s+([\s\S]+?))?(?:\s+ORDER\s+BY\s+([\s\S]+?))?(?:\s+LIMIT\s+(\d+))?$/i);
+        if (!m) throw new Error(`Syntax error in SELECT`);
+        const selectPart = m[1].trim();
+        const tName = m[2].toLowerCase();
+        const tbl = localSqlTables[tName];
+        if (!tbl) throw new Error(`no such table: ${m[2]}`);
+        let rows = tbl.rows.slice();
+
+        if (m[3]) {
+          const wm = m[3].trim().match(/^([a-zA-Z0-9_]+)\s*(=|!=|<>|>=|<=|>|<)\s*(.+)$/);
+          if (wm) {
+            const colIdx = tbl.columns.findIndex(c => c.toLowerCase() === wm[1].toLowerCase());
+            const op = wm[2];
+            const cmp = parseVal(wm[3]);
+            if (colIdx !== -1) {
+              rows = rows.filter(r => {
+                const v = r[colIdx];
+                if (op === '=') return v == cmp;
+                if (op === '!=' || op === '<>') return v != cmp;
+                if (op === '>') return Number(v) > Number(cmp);
+                if (op === '<') return Number(v) < Number(cmp);
+                if (op === '>=') return Number(v) >= Number(cmp);
+                if (op === '<=') return Number(v) <= Number(cmp);
+                return true;
+              });
+            }
+          }
+        }
+
+        if (m[4]) {
+          const om = m[4].trim().match(/^([a-zA-Z0-9_]+)(?:\s+(ASC|DESC))?$/i);
+          if (om) {
+            const colIdx = tbl.columns.findIndex(c => c.toLowerCase() === om[1].toLowerCase());
+            const desc = om[2] && om[2].toUpperCase() === 'DESC';
+            if (colIdx !== -1) {
+              rows.sort((a, b) => {
+                if (a[colIdx] === b[colIdx]) return 0;
+                return (a[colIdx] > b[colIdx] ? 1 : -1) * (desc ? -1 : 1);
+              });
+            }
+          }
+        }
+
+        if (m[5]) rows = rows.slice(0, Number(m[5]));
+
+        if (selectPart === '*') {
+          outputs.push(formatSqlToAsciiTable(tbl.columns, rows));
+        } else {
+          const reqCols = splitArgs(selectPart).map(c => c.replace(/[`"']/g, '').trim());
+          const idxs = reqCols.map(rc => tbl.columns.findIndex(c => c.toLowerCase() === rc.toLowerCase()));
+          const projected = rows.map(r => idxs.map(i => (i !== -1 ? r[i] : null)));
+          outputs.push(formatSqlToAsciiTable(reqCols, projected));
+        }
+      } else {
+        outputs.push(`Executed: ${stmt.slice(0, 40)}${stmt.length > 40 ? '...' : ''}`);
+      }
+    }
+    return outputs;
+  }
+
   // ---- SQLite Database Initialization ----
   async function initSqlDatabase() {
     if (state.sqlDb || state.sqlJsLoading) return;
@@ -1355,20 +1497,14 @@ loadDashboard();`
           if (!results || results.length === 0) {
             const tableText = 'Query executed successfully. (0 rows returned)';
             if (consolePre) consolePre.textContent = tableText;
-            if (consoleStatusText) consoleStatusText.innerHTML = `<i class="fa-solid fa-check"></i> <span>Success · ${elapsed} ms</span>`;
-            if (consoleBadge) {
-              consoleBadge.className = 'primecode-status-badge success';
-              consoleBadge.style.display = 'inline-flex';
-            }
           } else {
-            const first = results[0];
-            const tableText = formatSqlToAsciiTable(first.columns, first.values);
+            const tableText = results.map(r => formatSqlToAsciiTable(r.columns, r.values)).join('\n\n');
             if (consolePre) consolePre.textContent = tableText;
-            if (consoleStatusText) consoleStatusText.innerHTML = `<i class="fa-solid fa-check"></i> <span>Success · ${elapsed} ms</span>`;
-            if (consoleBadge) {
-              consoleBadge.className = 'primecode-status-badge success';
-              consoleBadge.style.display = 'inline-flex';
-            }
+          }
+          if (consoleStatusText) consoleStatusText.innerHTML = `<i class="fa-solid fa-check"></i> <span>Success · ${elapsed} ms</span>`;
+          if (consoleBadge) {
+            consoleBadge.className = 'primecode-status-badge success';
+            consoleBadge.style.display = 'inline-flex';
           }
           switchWorkspaceTab('console');
           saveConsoleState('mysql');
@@ -1377,9 +1513,17 @@ loadDashboard();`
             window.trackEvent('primecode_run', 'success', { language: 'mysql', duration_ms: elapsed });
           }
         } else {
-          if (consolePre) consolePre.textContent = `-- SQLite engine ready. Sample table: students (id, name, semester, cgpa)\n${query}`;
+          const localOut = runLocalSqlEngine(query);
+          const elapsed = Math.round(performance.now() - startTime);
+          if (consolePre) consolePre.textContent = localOut.join('\n\n');
+          if (consoleStatusText) consoleStatusText.innerHTML = `<i class="fa-solid fa-check"></i> <span>Success · ${elapsed} ms</span>`;
+          if (consoleBadge) {
+            consoleBadge.className = 'primecode-status-badge success';
+            consoleBadge.style.display = 'inline-flex';
+          }
           switchWorkspaceTab('console');
           saveConsoleState('mysql');
+          notify('SQL query executed successfully!', 'success');
         }
       } catch (err) {
         const elapsed = Math.round(performance.now() - startTime);
