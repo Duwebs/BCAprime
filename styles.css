@@ -6869,7 +6869,7 @@ html[data-theme=dark] .cr-hero-pill {
 #profileModal .profile-dialog {
   width: min(100%, 440px);
   position: relative;
-  background: #111520 !important;
+  background: #050505 !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
@@ -6981,7 +6981,7 @@ body.light .profile-close-btn:hover {
   padding: 12px 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 18px !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   margin: 0 0 10px !important;
   width: 100% !important;
   box-sizing: border-box !important;
@@ -7036,7 +7036,7 @@ body.light .profile-id,
   justify-content: center !important;
   font-size: 10px !important;
   line-height: 1 !important;
-  border: 2px solid #18202f !important;
+  border: 2px solid #0f1115 !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
   padding: 0 !important;
@@ -7543,7 +7543,7 @@ html:not([data-theme="dark"]) #editProfileSaveBtn:hover {
   padding: 12px 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 18px !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   cursor: pointer !important;
   outline: 0 !important;
   -webkit-tap-highlight-color: transparent !important;
@@ -7610,7 +7610,7 @@ body.light .profile-stat-box,
 .profile-group-card {
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 18px !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   margin-bottom: 10px !important;
   overflow: hidden !important;
   width: 100% !important;
@@ -7740,7 +7740,7 @@ body.light .profile-group-card {
   padding: 11px 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 18px !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   width: 100% !important;
   box-sizing: border-box !important;
   transition: background 180ms ease, border-color 180ms ease !important;
@@ -7894,7 +7894,7 @@ body.light .profile-session-card,
   max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #111520 !important;
+  background: #050505 !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
   padding: 14px 16px 20px;
@@ -8046,7 +8046,8 @@ body.light .rating-dialog {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
 }
 .toggle-switch input:checked + .toggle-slider {
-  background-color: var(--brand, #3b82f6) !important;
+  background-color: #2b4c7e !important;
+  box-shadow: none !important;
 }
 .toggle-switch input:checked + .toggle-slider:before {
   transform: translateX(20px) !important;
@@ -8079,7 +8080,7 @@ body.light .rating-dialog {
   width: 68px !important;
   height: 68px !important;
   border-radius: 20px !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
   display: grid !important;
@@ -8192,7 +8193,7 @@ body.light .rating-dialog {
   min-height: 48px !important;
   border-radius: 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   color: #475569 !important;
   display: grid !important;
   place-items: center !important;
@@ -8223,7 +8224,7 @@ body.light .rating-dialog {
 
 .rating-outcome-box {
   width: 100% !important;
-  background: #18202f !important;
+  background: #0f1115 !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 18px !important;
   padding: 16px 18px !important;
@@ -10253,7 +10254,7 @@ body.dark .upload-circle-btn {
 .logout-confirm-dialog {
   width: min(100%, 390px);
   position: relative;
-  background: #111520 !important;
+  background: #050505 !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
   padding: 24px 22px 22px;
@@ -11979,7 +11980,7 @@ body.light .peer-card-skeleton {
   border-radius: 20px 0 0 20px !important;
   margin: 0 !important;
   padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-  background: #111520 !important;
+  background: #050505 !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-right: 0 !important;
   box-shadow: -15px 0 45px rgba(0, 0, 0, 0.6) !important;
@@ -12090,14 +12091,37 @@ body.light .peer-college-badge.has-logo {
 }
 
 .profile-college-logo-badge.has-logo {
+  border-radius: 9999px !important;
+  overflow: hidden !important;
   background: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 3px;
+  padding: 0;
+}
+
+.profile-college-logo-badge.has-logo .bca-college-logo-img {
+  border-radius: 9999px !important;
+  object-fit: cover;
+}
+
+.profile-login-btn {
+  background: #1e3a5f !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .profile-login-btn,
+html[data-theme="light"] .profile-login-btn,
+body.light .profile-login-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
 }
 
 [data-theme="light"] .profile-college-logo-badge.has-logo,
 html[data-theme="light"] .profile-college-logo-badge.has-logo,
 body.light .profile-college-logo-badge.has-logo {
+  background: #ffffff !important;
   border-color: #e2e8f0;
 }
 
