@@ -3915,9 +3915,28 @@ function getRelativeTime(isoStr) {
 
 // Toast notification helper adhering to BCAPrime design system
 function showAdminToast(message, type = 'info') {
-  if (window.BCA_UI && window.BCA_UI.Toast) {
-    new window.BCA_UI.Toast({ message, type, duration: 3200 }).show();
-    return;
+  try {
+    const toastApi = window.BCA_UI && window.BCA_UI.Toast;
+    if (toastApi) {
+      if (typeof toastApi.show === 'function') {
+        toastApi.show({ message, variant: type, duration: 3200 });
+        return;
+      }
+      if (type === 'success' && typeof toastApi.success === 'function') {
+        toastApi.success(message, 3200);
+        return;
+      }
+      if (type === 'error' && typeof toastApi.error === 'function') {
+        toastApi.error(message, 3200);
+        return;
+      }
+      if (typeof toastApi.info === 'function') {
+        toastApi.info(message, 3200);
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn('[Admin] BCA_UI.Toast fallback:', err);
   }
 
   let container = document.getElementById('adminToastContainer');
