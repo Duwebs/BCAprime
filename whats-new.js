@@ -11,17 +11,18 @@
       - Up-to-date user → kuch nahi hota
    ============================================================ */
 
-const CURRENT_APP_VERSION = "3.4.0";
+const CURRENT_APP_VERSION = "3.5.0";
 
 const LATEST_RELEASE = {
-  version: "3.4.0",
-  date: "November 2026",
+  version: "3.5.0",
+  date: "December 2026",
   title: "What's new",
   subtitle: "BCAPrime just got better.",
   features: [
-    { icon: "fa-mobile-screen", title: "Native Mobile Navigation", desc: "Full-width docked bottom navbar with profile avatar tab and seamless safe-area docking." },
-    { icon: "fa-user-gear", title: "All-New Profile Hub", desc: "Clean bottom sheet with saved notes, upload tracking, and secure guest mode." },
-    { icon: "fa-gear", title: "App Settings & About", desc: "Quick-access settings drawer with About BCAPrime modal and resource action gates." }
+    { icon: "fa-graduation-cap", title: "Upgraded Welcome & Onboarding", desc: "Fresh matte-black Welcome screen, cleaner College & Semester picker, and an easy Skip option." },
+    { icon: "fa-code", title: "PrimeCode Editor & SQL Runner", desc: "Smooth mobile typing & editing with VS Code-style syntax colors and instant SQL table output." },
+    { icon: "fa-moon", title: "Matte-Black UI Polish", desc: "Cleaner Settings, Profile, and PrimeCode screens with crisp contrast in Dark and Light modes." },
+    { icon: "fa-wrench", title: "Bug Fixes & Improvements", desc: "Better college-specific subject cards on your Study Desk, smoother tour navigation, and stability fixes." }
   ]
 };
 
