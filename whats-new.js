@@ -71,10 +71,7 @@ const LATEST_RELEASE = {
     overlay.id = 'whatsNewModal';
     overlay.innerHTML =
       '<div class="dialog wn-dialog">' +
-        '<div class="wn-backdrop">' +
-          '<div class="wn-bg-bar" aria-hidden="true"></div>' +
-          '<div class="wn-bg-box" aria-hidden="true"></div>' +
-        '</div>' +
+        '<div class="wn-backdrop" aria-hidden="true"></div>' +
         '<div class="wn-content">' +
           '<span class="wn-badge">' + versionText + '</span>' +
           '<h2 class="wn-title">' + titleText + '</h2>' +
@@ -84,7 +81,7 @@ const LATEST_RELEASE = {
             'Got it' +
           '</button>' +
         '</div>' +
-        '<img src="assets/mascot-pointing.png" class="wn-mascot" alt="" aria-hidden="true">' +
+        '<img src="assets/whats-new-mascot.png" class="wn-mascot" alt="" aria-hidden="true">' +
       '</div>';
     document.body.appendChild(overlay);
 

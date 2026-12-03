@@ -32,22 +32,22 @@
   position: relative;
   width: 100%;
   max-width: 380px;
-  max-height: min(94dvh, 660px);
-  border-radius: 32px;
-  overflow: hidden;
+  max-height: calc(100dvh - 24px);
+  border-radius: 28px;
+  overflow: hidden !important;
   display: flex;
   flex-direction: column;
   padding: 0;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 24px 60px -10px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  box-shadow: none;
   animation: wnIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
   user-select: none;
 }
 [data-theme="dark"] .wn-dialog {
-  background: #0f1629;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 30px 80px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: #050505 !important;
+  border: 1px solid #242424 !important;
+  box-shadow: none !important;
 }
 
 @keyframes wnIn {
@@ -67,13 +67,13 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 195px;
-  background: linear-gradient(180deg, #9caec3 0%, #b3c4d8 100%);
+  height: 155px;
+  background: #f8fafc;
   overflow: hidden;
   z-index: 1;
 }
 [data-theme="dark"] .wn-backdrop {
-  background: linear-gradient(180deg, #090e18 0%, #0f172a 100%);
+  background: #050505 !important;
 }
 
 .wn-bg-bar {
@@ -105,29 +105,29 @@
 /* 2. Overlapping Mascot */
 .wn-mascot {
   position: absolute;
-  top: 2px;
+  top: 6px;
   left: 50%;
   transform: translateX(-50%);
-  width: 250px;
+  width: 224px;
   height: auto;
   z-index: 20;
   pointer-events: none;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.12));
+  filter: none !important;
 }
 
 /* 3. Bottom Overlapping Content Sheet */
 .wn-content {
   position: relative;
   z-index: 5;
-  margin-top: 175px;
+  margin-top: 138px;
   background: #ffffff;
-  border-radius: 28px 28px 0 0;
-  padding: 22px 24px 22px;
+  border-radius: 24px 24px 0 0;
+  padding: 16px 20px 18px;
   display: flex;
   flex-direction: column;
 }
 [data-theme="dark"] .wn-content {
-  background: #0f1629;
+  background: #050505 !important;
 }
 
 .wn-badge {
@@ -161,8 +161,8 @@
 }
 
 .wn-subtitle {
-  margin: 5px 0 18px;
-  font: 400 14px/1.35 'Geist', sans-serif;
+  margin: 4px 0 14px;
+  font: 400 13.5px/1.35 'Geist', sans-serif;
   color: #64748b;
 }
 [data-theme="dark"] .wn-subtitle {
@@ -173,20 +173,20 @@
 .wn-features {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .wn-feat {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
 }
 
 .wn-feat-icon {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   font-size: 16px;
@@ -194,9 +194,10 @@
   color: #2563eb;
 }
 [data-theme="dark"] .wn-feat-icon {
-  background: rgba(37, 99, 235, 0.16);
-  color: #60a5fa;
-  border: 1px solid rgba(96, 165, 250, 0.14);
+  background: #141414 !important;
+  color: #3b82f6 !important;
+  border: 1px solid #242424 !important;
+  box-shadow: none !important;
 }
 
 .wn-feat-text {
@@ -228,10 +229,10 @@
   width: 100%;
   height: 48px;
   min-height: 48px;
-  margin-top: 18px;
+  margin-top: 16px;
   border: 0;
-  border-radius: 15px;
-  background: #2563eb;
+  border-radius: 9999px;
+  background: #1e3a8a;
   color: #ffffff;
   font: 700 15px 'Geist', sans-serif;
   letter-spacing: -0.01em;
@@ -239,11 +240,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+  box-shadow: none !important;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 .wn-gotit:hover {
-  background: #1d4ed8;
+  background: #1e40af;
 }
 .wn-gotit:active {
   transform: scale(0.98);
