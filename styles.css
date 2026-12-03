@@ -3246,11 +3246,13 @@ body.light .ob-step-notif {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  margin: 4px auto 2px;
-  padding: 6px 12px 0;
+  margin: 0 auto -12px;
+  padding: 0 12px;
   box-sizing: border-box;
   overflow: visible;
   flex-shrink: 0;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .ob-notif-mascots-row {
@@ -3269,7 +3271,7 @@ body.light .ob-step-notif {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-bottom: -2px;
   overflow: visible;
 }
 
@@ -3282,7 +3284,7 @@ body.light .ob-step-notif {
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.15));
+  filter: none;
 }
 
 .ob-notif-girl-wrap {
@@ -3490,7 +3492,7 @@ body.light .ob-notif-card-title {
   border-radius: 50%;
   background: #2563eb;
   flex-shrink: 0;
-  box-shadow: 0 0 6px rgba(37, 99, 235, 0.6);
+  box-shadow: none;
 }
 
 .ob-notif-card-meta {
@@ -3536,7 +3538,7 @@ body.light .ob-notif-card-meta {
   gap: 8px;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(37, 99, 235, 0.42);
+  box-shadow: none;
   transition: background 0.18s ease, transform 0.18s ease;
   touch-action: manipulation;
   position: relative;
@@ -3544,11 +3546,43 @@ body.light .ob-notif-card-meta {
 
 .ob-notif-allow-btn:hover {
   background: #1d4ed8;
-  box-shadow: 0 6px 22px rgba(37, 99, 235, 0.52);
+  box-shadow: none;
 }
 
 .ob-notif-allow-btn:active {
   transform: scale(0.97);
+}
+
+.ob-notif-skip-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.65);
+  font-family: var(--font-condensed-body, 'Roboto Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.18s ease, transform 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ob-notif-skip-btn:hover {
+  color: #ffffff;
+}
+
+[data-theme="light"] .ob-notif-skip-btn,
+body.light .ob-notif-skip-btn {
+  color: #64748b;
+}
+
+[data-theme="light"] .ob-notif-skip-btn:hover,
+body.light .ob-notif-skip-btn:hover {
+  color: #0f172a;
 }
 
 /* ============================================================

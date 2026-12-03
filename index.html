@@ -230,7 +230,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="tailwind.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=100">
+  <link rel="stylesheet" href="styles.css?v=103">
   <link rel="stylesheet" href="ui/ui.css">
   <link rel="stylesheet" href="mocktest.css?v=8">
   <link rel="stylesheet" href="codelab.css?v=27">
@@ -562,22 +562,9 @@
         <!-- STEP 3: Notification Permission Screen (Matches 1000320915_2 Mockup) -->
         <div class="ob-step ob-step-notif" id="obStepNotification">
           <div class="ob-notif-scroll-area">
-            <!-- Hero Mascots: Pre-Made PrimeBuddy (1000321142.png) & Sitting Girl (1000314612_4.png) -->
-            <div class="ob-notif-hero">
-              <div class="ob-notif-mascots-row">
-                <div class="ob-notif-buddy-wrap">
-                  <img src="assets/1000321142.png" alt="PrimeBuddy" class="ob-notif-img-buddy" width="116" height="111" loading="eager">
-                </div>
-                <div class="ob-notif-girl-wrap">
-                  <img src="assets/1000314612_4.png" alt="Student Guide" class="ob-notif-img-girl" width="180" height="134" loading="eager">
-                </div>
-              </div>
-              <div class="ob-notif-shadow" aria-hidden="true"></div>
-            </div>
-
             <!-- Title & Subtitle Block -->
             <div class="ob-notif-header">
-              <h1 class="ob-notif-title">Stay Ahead of Every Exam!</h1>
+              <h1 class="ob-notif-title">Stay Notified, Score Higher</h1>
               <p class="ob-notif-subtitle">Get instant alerts before exams when seniors drop last-minute PYQs, fulfil your note requests, or answer your doubts.</p>
             </div>
 
@@ -627,10 +614,23 @@
             </div>
           </div>
 
-          <!-- Bottom Action: Full-Width Royal Blue Pill Button -->
+          <!-- Bottom Action: Mascots Seated on Full-Width Royal Blue Pill Button + Skip -->
           <div class="ob-notif-footer">
+            <div class="ob-notif-hero">
+              <div class="ob-notif-mascots-row">
+                <div class="ob-notif-buddy-wrap">
+                  <img src="assets/1000321142.png" alt="PrimeBuddy" class="ob-notif-img-buddy" width="116" height="111" loading="eager">
+                </div>
+                <div class="ob-notif-girl-wrap">
+                  <img src="assets/1000314612_4.png" alt="Student Guide" class="ob-notif-img-girl" width="180" height="134" loading="eager">
+                </div>
+              </div>
+            </div>
             <button type="button" class="ob-notif-allow-btn bca-pressable" id="obAllowNotifBtn" onclick="handleAllowNotifications()">
               <span>Allow Notifications</span>
+            </button>
+            <button type="button" class="ob-notif-skip-btn bca-pressable" id="obSkipNotifBtn" onclick="handleSkipNotifications()">
+              Skip for now
             </button>
           </div>
         </div>
@@ -2684,7 +2684,7 @@
   }</script>
   <script type="module" src="ui/index.js"></script>
   <script src="whats-new.js?v=21"></script>
-  <script src="app.js?v=104"></script>
+  <script src="app.js?v=105"></script>
   <script src="mocktest.js?v=8"></script>
   <script src="notifications.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>

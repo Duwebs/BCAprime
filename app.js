@@ -7358,6 +7358,18 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     }
     window.backToOnboardingSemester = backToOnboardingSemester;
 
+    function handleSkipNotifications(){
+      if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
+      try {
+        localStorage.setItem('bca-notifications-prompted', 'true');
+        localStorage.setItem('bca-notify-choice', 'off');
+        const uid = accountUid();
+        if(uid) localStorage.setItem('bca-notify-choice-' + uid, 'off');
+      } catch(e) {}
+      finishOnboarding();
+    }
+    window.handleSkipNotifications = handleSkipNotifications;
+
     function handleAllowNotifications(){
       if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
 
