@@ -7555,6 +7555,8 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       }catch(e){}
     }
     function skipTour(){finishTour()}
+    window.skipTour=skipTour;window.nextTourStep=nextTourStep;window.previousTourStep=previousTourStep;
+    const _tourSkipEl=document.getElementById('tourSkipBtn');if(_tourSkipEl)_tourSkipEl.addEventListener('click',skipTour);
     (function bindTourGestures(){
       let startX=0;
       const active=()=>{const t=$('tour');return t&&!t.hidden};

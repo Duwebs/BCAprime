@@ -230,7 +230,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="tailwind.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=103">
+  <link rel="stylesheet" href="styles.css?v=104">
   <link rel="stylesheet" href="ui/ui.css">
   <link rel="stylesheet" href="mocktest.css?v=8">
   <link rel="stylesheet" href="codelab.css?v=27">
@@ -1731,7 +1731,7 @@
   </div>
 
   <div id="toastRoot" role="status" aria-live="polite"></div>
-  <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="Welcome tour"><button class="tour-skip" type="button" onclick="skipTour()">Skip</button><div class="tour-stage" id="tourStage"><div class="tour-icon-wrap"><i id="tourIcon" class="fa-solid fa-magnifying-glass"></i></div><div class="tour-dots" id="tourDots"></div><h2 id="tourTitle"></h2><p id="tourText"></p></div><div class="tour-actions"><button class="tour-back" id="tourBack" type="button" onclick="previousTourStep()" hidden aria-label="Previous"><i class="fa-solid fa-arrow-left"></i></button><button class="primary" id="tourNext" type="button" onclick="nextTourStep()">Next <i class="fa-solid fa-arrow-right"></i></button></div></div>
+  <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="Welcome tour"><button class="tour-skip bca-pressable" id="tourSkipBtn" type="button" onclick="skipTour()">Skip</button><div class="tour-stage" id="tourStage"><div class="tour-icon-wrap"><i id="tourIcon" class="fa-solid fa-magnifying-glass"></i></div><div class="tour-dots" id="tourDots"></div><h2 id="tourTitle"></h2><p id="tourText"></p></div><div class="tour-actions"><button class="tour-back" id="tourBack" type="button" onclick="previousTourStep()" hidden aria-label="Previous"><i class="fa-solid fa-arrow-left"></i></button><button class="primary" id="tourNext" type="button" onclick="nextTourStep()">Next <i class="fa-solid fa-arrow-right"></i></button></div></div>
 
   <!-- Upload success celebration -->
   <div class="upload-success-overlay" id="uploadSuccess" onclick="if(event.target===this)closeUploadSuccess()">
@@ -2684,7 +2684,7 @@
   }</script>
   <script type="module" src="ui/index.js"></script>
   <script src="whats-new.js?v=21"></script>
-  <script src="app.js?v=105"></script>
+  <script src="app.js?v=106"></script>
   <script src="mocktest.js?v=8"></script>
   <script src="notifications.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
