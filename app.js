@@ -8145,7 +8145,7 @@ async function resolveLostFound(id){
     loadLostFound(true);
   }catch(e){toast('Could not resolve right now')}
 }
-function handleLostFoundHash(){try{const h=location.hash||'';const m=h.match(/^#lostfound-(\d+)$/);if(m)openLostFoundDetail(Number(m[1]))}catch(e){}}
+function handleLostFoundHash(){try{const h=location.hash||'';const m=h.match(/^#lostfound-(\d+)$/);if(m)openLostFoundDetail(Number(m[1]));if(h==='#feedback'&&typeof openFeedback==='function'){openFeedback();try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}catch(e){}}
 window.addEventListener('hashchange',handleLostFoundHash);
 setTimeout(handleLostFoundHash,1100);
 

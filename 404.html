@@ -7,60 +7,476 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-
     gtag('config', 'G-XS6DNV433X');
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
   <title>404 — Page Not Found | BCAPrime</title>
   <meta name="robots" content="noindex">
-  <link rel="icon" href="/assets/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root{--bg:#fafafa;--surface:#ffffff;--surface-2:#f2f2f2;--ink:#171717;--muted:#4d4d4d;--line:#ebebeb;--brand:#0070f3;--brand-2:#d3e5ff}
-    [data-theme=dark]{--bg:#0a0a0a;--surface:#141414;--surface-2:#1c1c1c;--ink:#ededed;--muted:#a1a1a1;--line:#2e2e2e;--brand:#3291ff;--brand-2:#12233d}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{min-height:100dvh;display:grid;place-items:center;background:radial-gradient(circle at 82% 0%,rgba(0,112,243,.10),transparent 34%),var(--bg);color:var(--ink);font-family:'Geist',system-ui,sans-serif;padding:20px}
-    .card{max-width:460px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:40px 32px;text-align:center;box-shadow:0 8px 16px -4px rgba(0,0,0,.08)}
-    .logo{width:64px;height:64px;object-fit:contain;border-radius:17px;box-shadow:0 8px 30px rgba(0,112,243,.30);margin-bottom:18px}
-    .code{font-size:64px;font-weight:700;letter-spacing:-.04em;line-height:1;background:linear-gradient(120deg,var(--brand),#7928ca);-webkit-background-clip:text;background-clip:text;color:transparent}
-    h1{font-size:22px;font-weight:600;margin:14px 0 8px}
-    p{color:var(--muted);font-size:14px;line-height:1.65;margin-bottom:24px}
-    .btns{display:grid;gap:10px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:9999px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);transition:transform .15s ease,filter .15s ease;cursor:pointer}
-    .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-    .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-    .hint{margin:18px 0 0;font-size:12px;color:var(--muted)}
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/logo.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BCAPrime">
   <meta property="og:title" content="404 — Page Not Found | BCAPrime">
-  <meta property="og:description" content="The page you're looking for doesn't exist. Head back to BCAPrime's BCA notes and PYQ library.">
+  <meta property="og:description" content="Even the smartest students get a little lost sometimes. Head back to BCAPrime's learning dashboard.">
   <meta property="og:url" content="https://bcaprime.vercel.app/404.html">
   <meta property="og:image" content="https://bcaprime.vercel.app/assets/og-image-whatsapp.jpg">
-  <meta property="og:image:secure_url" content="https://bcaprime.vercel.app/assets/og-image-whatsapp.jpg">
-  <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="BCAPrime — Page Not Found">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="404 — Page Not Found | BCAPrime">
-  <meta name="twitter:image" content="https://bcaprime.vercel.app/assets/og-image-whatsapp.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      var t = localStorage.getItem('bca-theme');
+      if (!t && !localStorage.getItem('bca-theme-manual')) {
+        var h = new Date().getHours();
+        t = (h >= 6 && h < 18) ? 'light' : 'dark';
+      }
+      if (!t) t = 'dark';
+      document.documentElement.dataset.theme = t;
+      document.documentElement.style.colorScheme = (t === 'dark') ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg: #fafaf9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --brand: #2563eb;
+      --brand-hover: #1d4ed8;
+      --pill-bg: #fef3c7;
+      --pill-border: #fde68a;
+      --pill-ink: #1e293b;
+      --anim: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #050505;
+      --surface: #0f1115;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.12);
+      --brand: #2563eb;
+      --brand-hover: #1d4ed8;
+      --pill-bg: rgba(255, 255, 255, 0.06);
+      --pill-border: rgba(255, 255, 255, 0.14);
+      --pill-ink: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      width: 100%;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      min-height: 44px;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: contain;
+      background: #0b0f19;
+      padding: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+
+    [data-theme="dark"] .brand img {
+      background: transparent;
+      padding: 0;
+      border-color: transparent;
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 4px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--anim);
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: transform var(--anim), background var(--anim);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.97);
+    }
+
+    .nav-dash-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform var(--anim), background var(--anim);
+    }
+
+    .nav-dash-btn:hover {
+      background: var(--brand-hover);
+    }
+
+    .nav-dash-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Main Content */
+    .main-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 20px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-404 {
+      width: 100%;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .art-col {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .art-img {
+      max-height: min(35dvh, 270px);
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+      object-fit: contain;
+    }
+
+    .art-dark { display: none; }
+    .art-light { display: block; }
+
+    [data-theme="dark"] .art-dark { display: block; }
+    [data-theme="dark"] .art-light { display: none; }
+
+    .copy-col {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .subtext {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .cta-row {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cta-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform var(--anim), background var(--anim), border-color var(--anim);
+      cursor: pointer;
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .cta-primary {
+      background: var(--brand);
+      color: #ffffff;
+      border: 1px solid transparent;
+    }
+
+    .cta-primary:hover {
+      background: var(--brand-hover);
+    }
+
+    .cta-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .cta-secondary:hover {
+      border-color: var(--muted);
+    }
+
+    .quick-links {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .quick-links a {
+      color: var(--muted);
+      text-decoration: none;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--anim);
+    }
+
+    .quick-links a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    .quick-dot {
+      opacity: 0.5;
+      user-select: none;
+    }
+
+    /* Desktop >= 768px: Side-by-side 2-column layout */
+    @media (min-width: 768px) {
+      .nav-links {
+        display: flex;
+      }
+
+      .main-wrap {
+        padding: 40px 32px;
+      }
+
+      .grid-404 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        align-items: center;
+        gap: 48px;
+      }
+
+      .copy-col {
+        order: 1;
+      }
+
+      .art-col {
+        order: 2;
+        max-width: 600px;
+        justify-self: end;
+      }
+
+      .art-img {
+        max-height: min(68dvh, 480px);
+      }
+
+      .subtext {
+        font-size: 16px;
+        margin-bottom: 24px;
+      }
+
+      .cta-row {
+        flex-direction: row;
+        width: auto;
+      }
+
+      .cta-btn {
+        width: auto;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="card">
-    <img class="logo" src="/assets/logo.png" alt="BCAPrime">
-    <div class="code">404</div>
-    <h1>Yeh page library mein nahi mila</h1>
-    <p>The page you're looking for doesn't exist, was moved, or the link is broken. Let's get you back to your notes.</p>
-    <div class="btns">
-      <a class="btn primary" href="/"><i>🏠</i> Go to Home</a>
-      <a class="btn" href="/#library">📚 Browse library</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img src="/assets/logo.png" alt="BCAPrime logo" width="34" height="34">
+        <span>BCAPrime</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/#library">Courses</a>
+        <a href="/?type=notes#library">Study Material</a>
+        <a href="/#mocktests">Practice</a>
+        <a href="/#ask-seniors">Community</a>
+        <a href="/#feedback">Support</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle Light/Dark theme" title="Toggle theme">
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <a class="nav-dash-btn" href="/">Dashboard &rarr;</a>
+      </div>
     </div>
-    <p class="hint">bcaprime.vercel.app — free BCA notes &amp; PYQs</p>
+  </header>
+
+  <main class="main-wrap">
+    <section class="grid-404" aria-labelledby="heading404">
+      <div class="art-col">
+        <img class="art-img art-light" src="/assets/404-hero-light.jpg" alt="BCAPrime student and mascot searching for a missing page">
+        <img class="art-img art-dark" src="/assets/404-hero-dark.jpg" alt="BCAPrime student and mascot searching for a missing page">
+      </div>
+
+      <div class="copy-col">
+        <span class="status-pill">ERROR 404 &bull; CLASS DISMISSED?</span>
+        <h1 id="heading404">Oops! This page is playing truant.</h1>
+        <p class="subtext">Even the smartest students get a little lost sometimes. The page you're searching for seems to have skipped class.</p>
+
+        <div class="cta-row">
+          <a class="cta-btn cta-primary" href="/">Back to Learning Dashboard &rarr;</a>
+          <a class="cta-btn cta-secondary" href="/#feedback">Contact Support</a>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggleBtn');
+      var sun = document.getElementById('themeIconSun');
+      var moon = document.getElementById('themeIconMoon');
+      function syncIcon() {
+        var isDark = document.documentElement.dataset.theme === 'dark';
+        if (sun) sun.style.display = isDark ? 'block' : 'none';
+        if (moon) moon.style.display = isDark ? 'none' : 'block';
+      }
+      syncIcon();
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          document.documentElement.style.colorScheme = next;
+          try {
+            localStorage.setItem('bca-theme', next);
+            localStorage.setItem('bca-theme-manual', '1');
+          } catch (e) {}
+          syncIcon();
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
-
