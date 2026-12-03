@@ -2887,12 +2887,14 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         return;
       }
 
-      // 2. Guest mode check
-      if (isGuestMode()) {
-        const guestOnboarded = localStorage.getItem('bca-guest-onboarded') === 'true';
-        const col = state.college || localStorage.getItem('bca-college') || '';
-        const sem = state.profileSemester || state.finderSemester || localStorage.getItem('bca-sem') || '';
-        if (guestOnboarded && isValidCollegeName(col) && isValidSemesterValue(sem)) {
+      // 2. Explicit Guest mode check (never treat unhydrated auth-known session as guest!)
+      if (sessionStorage.getItem('bca-guest-mode') === 'true') {
+        const guestOnboarded = localStorage.getItem('bca-guest-onboarded') === 'true' || localStorage.getItem('bca-onboarded') === 'true';
+        const col = [state.college, localStorage.getItem('bca-college')].find(isValidCollegeName) || '';
+        const sem = [state.profileSemester, state.finderSemester, localStorage.getItem('bca-sem'), localStorage.getItem('bca-profile-sem')].find(isValidSemesterValue) || '';
+        if (guestOnboarded && col && sem) {
+          state.college = col;
+          saveProfileSemester(String(sem), { skipCloud: true });
           showDashboardApp();
         } else {
           localStorage.removeItem('bca-guest-onboarded');
@@ -2900,6 +2902,15 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
           hideDashboardApp();
           openOnboardingFlow(true, 'welcome');
         }
+        return;
+      }
+
+      // If auth-known is set but Supabase session is still hydrating, wait for auth callback
+      if (!uid) {
+        if (localStorage.getItem('bca-auth-known') === '1') {
+          return;
+        }
+        hideDashboardApp();
         return;
       }
 
