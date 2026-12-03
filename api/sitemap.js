@@ -37,18 +37,6 @@ module.exports = async function handler(req, res) {
 
   const staticEntries = [
     { loc: `${BASE_URL}/`, changefreq: 'daily', priority: '1.0', lastmod: today },
-    { loc: `${BASE_URL}/?type=notes`, changefreq: 'daily', priority: '0.9', lastmod: today },
-    { loc: `${BASE_URL}/?type=pyq`, changefreq: 'daily', priority: '0.9', lastmod: today },
-    { loc: `${BASE_URL}/#mocktests`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/?sem=1`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/?sem=2`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/?sem=3`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/?sem=4`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/?sem=5`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/?sem=6`, changefreq: 'weekly', priority: '0.8', lastmod: today },
-    { loc: `${BASE_URL}/#ask-seniors`, changefreq: 'daily', priority: '0.7', lastmod: today },
-    { loc: `${BASE_URL}/#juniors-request`, changefreq: 'daily', priority: '0.7', lastmod: today },
-    { loc: `${BASE_URL}/#lostfound`, changefreq: 'daily', priority: '0.7', lastmod: today },
     { loc: `${BASE_URL}/privacy.html`, changefreq: 'monthly', priority: '0.4', lastmod: '2026-10-22' },
     { loc: `${BASE_URL}/terms.html`, changefreq: 'monthly', priority: '0.4', lastmod: '2026-10-22' }
   ];
