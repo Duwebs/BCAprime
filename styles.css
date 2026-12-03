@@ -1906,21 +1906,41 @@ body.bca-onboarding-open #primeBuddyWrap,
 .ob-welcome-header {
   width: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 4px;
+  gap: 12px;
+  padding-top: 6px;
   flex-shrink: 0;
+}
+
+.ob-welcome-heading {
+  font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: clamp(46px, 12vw, 60px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.04 !important;
+  color: #ffffff;
+  margin: 14px 0 0 0 !important;
+  text-align: center;
+}
+
+[data-theme="light"] .ob-welcome-heading,
+body.light .ob-welcome-heading {
+  color: #0f172a;
 }
 
 .ob-welcome-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto;
 }
 
 .ob-welcome-logo {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
   display: block;
 }
@@ -1940,10 +1960,10 @@ body.light .ob-welcome-logo.light-only {
 }
 
 .ob-welcome-brand-text {
-  font-family: 'Barlow Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 26px;
+  font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: #ffffff;
   line-height: 1;
 }
@@ -1980,7 +2000,7 @@ body.light .ob-welcome-brand-text {
 }
 
 .ob-welcome-duo-img {
-  max-height: min(44dvh, 390px);
+  max-height: min(40dvh, 350px);
   max-width: 84vw;
   width: auto;
   height: auto;
@@ -2100,7 +2120,7 @@ body.light .ob-welcome-dot {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  box-shadow: none;
   transition: background 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
   touch-action: manipulation;
 }
