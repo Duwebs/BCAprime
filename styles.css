@@ -3304,18 +3304,25 @@ body.light .ob-step-notif {
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.15));
+  filter: none;
 }
 
-/* Dark Mode (#050505): subtle rim separation so both mascots stand out cleanly against #050505 without changing colors */
-[data-theme="dark"] .ob-notif-img-girl,
-body:not([data-theme="light"]):not(.light) .ob-notif-img-girl {
-  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.35)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7));
+/* Dark Mode (#050505): crisp subtle rim only, zero dark/grey halo in Light Mode */
+[data-theme="dark"] .ob-notif-img-girl {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.28));
 }
 
-[data-theme="dark"] .ob-notif-img-buddy,
-body:not([data-theme="light"]):not(.light) .ob-notif-img-buddy {
-  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.3)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7));
+[data-theme="dark"] .ob-notif-img-buddy {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.22));
+}
+
+[data-theme="light"] .ob-notif-img-girl,
+[data-theme="light"] .ob-notif-img-buddy,
+body.light .ob-notif-img-girl,
+body.light .ob-notif-img-buddy {
+  filter: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
 /* Smooth ground shadow */
@@ -3346,13 +3353,13 @@ body:not([data-theme="light"]):not(.light) .ob-notif-shadow {
 }
 
 .ob-notif-title {
-  font-family: var(--font-condensed-heading, 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-family: 'League Spartan', 'Geist', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: clamp(29px, 7.8vw, 35px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
   color: #ffffff;
-  margin: 0 0 6px;
-  line-height: 1.15;
+  margin: 0 0 8px;
+  line-height: 1.08 !important;
 }
 
 [data-theme="light"] .ob-notif-title,
