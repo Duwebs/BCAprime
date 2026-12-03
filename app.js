@@ -7108,7 +7108,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(show){
         drawer.hidden=false;
         if(addBtn)addBtn.hidden=true;
-        const inp=$('onboardingCustom');if(inp)inp.focus();
+        const inp=$('onboardingCustom');if(inp){inp.focus();setTimeout(()=>{try{drawer.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}},120);}
       }else{
         drawer.hidden=true;
         if(addBtn)addBtn.hidden=false;

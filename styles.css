@@ -2292,16 +2292,16 @@ body.light .ob-progress-segment.completed {
   }
 }
 
-/* Hero Area (Top radial glow + context copy) */
+/* Hero Area (Matte surface, zero stray blue wash) */
 .ob-hero {
   flex-shrink: 0;
   position: relative;
-  background: radial-gradient(ellipse 90% 70% at 50% -25%, rgba(0, 112, 243, 0.25), transparent 75%);
+  background: transparent;
 }
 
 [data-theme="light"] .ob-hero,
 body.light .ob-hero {
-  background: radial-gradient(ellipse 90% 70% at 50% -25%, rgba(0, 112, 243, 0.14), transparent 75%);
+  background: transparent;
 }
 
 /* Step 1 Hero & Spacing: Mascot on top-right never overlaps subtitle */
@@ -2348,10 +2348,10 @@ body.light .ob-subtitle {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #0c1424;
+  background: #050505;
   border-radius: 28px 28px 0 0;
   position: relative;
-  box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -2359,7 +2359,7 @@ body.light .ob-subtitle {
 body.light .ob-sheet {
   background: #ffffff;
   border-top: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.06);
+  box-shadow: none;
 }
 
 /* Mascot Layering */
@@ -2373,13 +2373,18 @@ body.light .ob-sheet {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.28));
+}
+
+[data-theme="light"] .ob-mascot img,
+body.light .ob-mascot img {
+  filter: none;
 }
 
 .ob-mascot-step1 {
-  top: -56px;
-  right: 14px;
-  width: 120px;
+  top: -72px;
+  right: 16px;
+  width: 112px;
 }
 
 /* Search bar inside sheet */
@@ -2394,14 +2399,14 @@ body.light .ob-sheet {
   width: 100%;
   height: 48px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: #141d2f;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0f1115;
   color: #ffffff;
   padding: 0 42px 0 42px;
   font-size: 15px;
   font-family: inherit;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease;
   box-sizing: border-box;
 }
 
@@ -2413,8 +2418,14 @@ body.light .ob-search-input {
 }
 
 .ob-search-input:focus {
-  border-color: #0070f3;
-  box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.22);
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow: none;
+}
+
+[data-theme="light"] .ob-search-input:focus,
+body.light .ob-search-input:focus {
+  border-color: #94a3b8;
+  box-shadow: none;
 }
 
 .ob-search-icon {
@@ -2460,22 +2471,22 @@ body.light .ob-search-clear {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 16px 10px;
+  padding: 6px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 11px;
   -webkit-overflow-scrolling: touch;
 }
 
 .ob-college-card {
   display: flex;
   align-items: center;
-  gap: 13px;
-  min-height: 62px;
-  padding: 11px 14px;
-  border-radius: 16px;
-  border: 1.5px solid rgba(255, 255, 255, 0.06);
-  background: #131d2e;
+  gap: 15px;
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0f1115;
   color: #ffffff;
   text-align: left;
   cursor: pointer;
@@ -2493,26 +2504,31 @@ body.light .ob-college-card {
 }
 
 .ob-college-card:hover {
-  border-color: rgba(0, 112, 243, 0.45);
-  background: #172439;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #161920;
 }
 
 [data-theme="light"] .ob-college-card:hover,
 body.light .ob-college-card:hover {
-  border-color: rgba(0, 112, 243, 0.45);
+  border-color: #cbd5e1;
   background: #f1f5f9;
 }
 
 .ob-college-card.selected {
-  border-color: #0070f3 !important;
-  background: rgba(0, 112, 243, 0.14) !important;
-  box-shadow: 0 0 0 1px #0070f3;
+  border-color: #2563eb !important;
+  background: rgba(37, 99, 235, 0.12) !important;
+  box-shadow: none !important;
 }
 
 .ob-college-badge {
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
   border-radius: 50%;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
   display: grid;
   place-items: center;
   color: #ffffff;
@@ -2520,7 +2536,14 @@ body.light .ob-college-card:hover {
   font-size: 14px;
   flex-shrink: 0;
   letter-spacing: 0.02em;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
+}
+
+.ob-college-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .ob-college-details {
@@ -2532,8 +2555,8 @@ body.light .ob-college-card:hover {
 }
 
 .ob-college-name {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16.5px;
+  font-weight: 700;
   line-height: 1.25;
   color: inherit;
   white-space: nowrap;
@@ -2542,8 +2565,8 @@ body.light .ob-college-card:hover {
 }
 
 .ob-college-sub {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
 }
 
 [data-theme="light"] .ob-college-sub,
@@ -2615,65 +2638,88 @@ body.light .ob-empty-state p {
 
 /* Custom college inline drawer */
 .ob-custom-drawer {
-  padding: 10px 16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   flex-shrink: 0;
-  background: #111a2d;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #050505;
+  border-top: 1px solid #262626;
 }
 
 [data-theme="light"] .ob-custom-drawer,
 body.light .ob-custom-drawer {
-  background: #f1f5f9;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
 }
 
 .ob-custom-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .ob-custom-input {
   flex: 1;
-  height: 44px;
+  min-width: 0;
+  height: 46px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #162135;
+  border: 1px solid #262626;
+  background: #111111;
   color: #ffffff;
-  padding: 0 12px;
-  font-size: 14px;
+  padding: 0 14px;
+  font-size: 15px;
   font-family: inherit;
   outline: none;
+  box-shadow: none;
+  transition: border-color 0.2s ease;
 }
 
 [data-theme="light"] .ob-custom-input,
 body.light .ob-custom-input {
   background: #ffffff;
-  border-color: rgba(0, 0, 0, 0.12);
+  border-color: #cbd5e1;
   color: #0f172a;
 }
 
 .ob-custom-input:focus {
-  border-color: #0070f3;
+  border-color: #525252;
+  box-shadow: none;
+}
+
+[data-theme="light"] .ob-custom-input:focus,
+body.light .ob-custom-input:focus {
+  border-color: #64748b;
+  box-shadow: none;
 }
 
 .ob-custom-submit-btn {
-  height: 44px;
-  padding: 0 16px;
+  height: 46px;
+  min-width: 68px;
+  padding: 0 18px;
   border-radius: 12px;
-  border: none;
-  background: #0070f3;
+  border: 1px solid #404040;
+  background: #262626;
   color: #ffffff;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 14.5px;
   cursor: pointer;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .ob-custom-submit-btn,
+body.light .ob-custom-submit-btn {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #ffffff;
 }
 
 .ob-custom-cancel-btn {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid #262626;
+  background: #111111;
+  color: #a3a3a3;
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.05);
   color: #ffffff;
   display: grid;
@@ -2691,9 +2737,9 @@ body.light .ob-custom-cancel-btn {
 
 /* Pinned Bottom Action */
 .ob-pinned-bottom {
-  padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
   flex-shrink: 0;
-  background: linear-gradient(180deg, transparent, #0c1424 40%);
+  background: linear-gradient(180deg, transparent, #050505 40%);
   z-index: 10;
 }
 
@@ -2704,18 +2750,19 @@ body.light .ob-pinned-bottom {
 
 .ob-add-custom-btn {
   width: 100%;
-  min-height: 48px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #162238;
+  min-height: 56px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: #0f1115;
   color: #ffffff;
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 15.5px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   cursor: pointer;
+  box-shadow: none;
   transition: all 0.2s ease;
   touch-action: manipulation;
 }
