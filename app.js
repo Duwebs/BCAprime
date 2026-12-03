@@ -7250,16 +7250,14 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         nameEl.textContent=colObj[1];
       }
 
-      // Default to Semester 1 if not selected yet
-      if(!state.onboardingSem){
-        state.onboardingSem='1';
-      }
-      // Sync UI selection on cards
+      // Do not pre-select Semester 1 by default; require explicit tap
       document.querySelectorAll('#onboardingSemesters .ob-sem-card').forEach(item => {
-        const isMatch = item.getAttribute('data-sem') === String(state.onboardingSem);
+        const isMatch = Boolean(state.onboardingSem) && item.getAttribute('data-sem') === String(state.onboardingSem);
         item.classList.toggle('selected', isMatch);
         item.setAttribute('aria-checked', isMatch ? 'true' : 'false');
       });
+      const contBtn=$('obContinueBtn');
+      if(contBtn)contBtn.disabled=!isValidSemesterValue(state.onboardingSem);
 
       // Progress bar: step 3 active (Step 1 Welcome -> Step 2 College -> Step 3 Semester)
       const p1=$('obProgSeg1');if(p1)p1.classList.add('active');
@@ -7306,12 +7304,14 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         item.setAttribute('aria-checked', isMatch ? 'true' : 'false');
       });
       const p3=$('obProgSeg3');if(p3)p3.classList.add('active');
+      const contBtn=$('obContinueBtn');if(contBtn)contBtn.disabled=false;
     }
 
     function handleOnboardingContinue(){
       if(window.BCA_UI&&typeof window.BCA_UI.triggerLightHaptic==='function')window.BCA_UI.triggerLightHaptic();
-      if(!state.onboardingSem){
-        state.onboardingSem='1';
+      if(!isValidSemesterValue(state.onboardingSem)){
+        toast('Please select your semester first');
+        return;
       }
       goToOnboardingNotification();
     }

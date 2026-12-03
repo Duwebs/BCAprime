@@ -1818,7 +1818,7 @@ html:not([data-theme="dark"]) .pf-sheet {
   display: none;
   align-items: center;
   justify-content: center;
-  background: #070d18;
+  background: #050505;
   height: 100dvh;
   max-height: 100dvh;
   width: 100vw;
@@ -2152,7 +2152,7 @@ body.light .ob-welcome-dot {
     border-radius: 28px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05);
-    background: #070d18;
+    background: #050505;
   }
   [data-theme="light"] .ob-shell,
   body.light .ob-shell {
@@ -3020,15 +3020,15 @@ body.light .ob-sem-card {
 
 .ob-sem-card.selected {
   border-color: #2563eb !important;
-  background: rgba(37, 99, 235, 0.12) !important;
-  box-shadow: 0 0 0 1px #2563eb, 0 4px 18px rgba(37, 99, 235, 0.20) !important;
+  background: #161b26 !important;
+  box-shadow: none !important;
 }
 
 [data-theme="light"] .ob-sem-card.selected,
 body.light .ob-sem-card.selected {
   background: #f0f6ff !important;
   border-color: #2563eb !important;
-  box-shadow: 0 0 0 1px #2563eb, 0 4px 14px rgba(37, 99, 235, 0.14) !important;
+  box-shadow: none !important;
 }
 
 .ob-sem-card-header {
@@ -3168,15 +3168,21 @@ body.light .ob-sem-pill-year {
   align-items: center;
   justify-content: center;
   margin-top: 14px;
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+  box-shadow: none;
   cursor: pointer;
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background 0.16s ease, opacity 0.16s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-.ob-continue-btn:hover {
+.ob-continue-btn:hover:not(:disabled) {
   background: #1d4ed8;
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+  box-shadow: none;
+}
+
+.ob-continue-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .ob-continue-btn:active {
