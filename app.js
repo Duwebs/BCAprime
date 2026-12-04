@@ -6931,6 +6931,13 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
       }
     }
+    window.closeSeniorRequest = closeSeniorRequest;
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.sr-sheet-close')) {
+        e.preventDefault();
+        closeSeniorRequest();
+      }
+    });
 
     function setSrType(btn){
       if(window.BCA_UI && window.BCA_UI.triggerLightHaptic) window.BCA_UI.triggerLightHaptic(10);
