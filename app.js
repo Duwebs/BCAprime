@@ -5314,7 +5314,15 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
     async function previewResource(id){
       if(!id)return;
       const cleanId=String(id).replace(/^#resource-/,'').trim();
-      const resource=resources.find(item=>String(item.id)===cleanId||item.title===id||item.title===cleanId||item.title.replace(/\W/g,'')===cleanId||item.title.replace(/\W/g,'').toLowerCase()===cleanId.toLowerCase());
+      let resource=resources.find(item=>(item.dbId!=null&&String(item.dbId)===cleanId)||(item.id!=null&&String(item.id)===cleanId)||item.title===id||item.title===cleanId||item.title.replace(/\W/g,'')===cleanId||item.title.replace(/\W/g,'').toLowerCase()===cleanId.toLowerCase());
+      if(!resource&&/^\d+$/.test(cleanId)&&typeof supabaseClient!=='undefined'&&supabaseClient){
+        try{
+          const {data:row}=await supabaseClient.from('resources').select('*').eq('id',Number(cleanId)).maybeSingle();
+          if(row&&row.id){
+            resource={dbId:row.id,title:row.title,type:row.type,sem:row.semester,year:row.year,subject:row.subject,college:row.college,fileName:row.file_name,fileUrl:row.file_url,downloads:row.downloads||0,upvotes:row.upvotes||0,status:row.status,uploaderUid:row.user_id||'',uploader:row.uploader_name||''};
+          }
+        }catch(_e){}
+      }
       if(!resource){
         const searchInput=document.getElementById('search');
         if(searchInput){

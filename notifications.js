@@ -619,7 +619,8 @@
     }
 
     // 4. Instantly redirect via window.router.push
-    const target = notif.target_resource || notif.target_url || notif.title;
+    const quotedTitle = notif.message && (String(notif.message).match(/"([^"]+)"/) || [])[1];
+    const target = notif.target_resource || notif.target_url || quotedTitle || notif.title;
     window.router.push(target);
   }
 
