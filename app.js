@@ -1405,7 +1405,8 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
        ...getCustomSubjects(sem)
       ].forEach(name=>{const key=normSubject(name);if(key&&!seen.has(key))seen.set(key,name)});
       const sorted=[...seen.values()].sort((a,b)=>a.localeCompare(b));
-      sel.innerHTML=sorted.map(s=>`<option value="${s.replace(/"/g,'&quot;')}">${escHtml(s)}</option>`).join('')+'<option value="__other">+ Other / new subject…</option>';
+      sel.innerHTML='<option value="">Select subject</option>'+sorted.map(s=>`<option value="${s.replace(/"/g,'&quot;')}">${escHtml(s)}</option>`).join('')+'<option value="__other">+ Other / new subject…</option>';
+      sel.value='';
       onUploadSubjectChange(sel);
       syncUploadPickerLabels();
     }
@@ -1414,12 +1415,20 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const semSel=$('uploadSemester');const semLbl=$('uploadSemesterLabel');
       if(semSel&&semLbl&&semSel.selectedOptions[0])semLbl.textContent=semSel.selectedOptions[0].textContent;
       const typeSel=$('uploadType');const typeLbl=$('uploadTypeLabel');
-      if(typeSel&&typeLbl&&typeSel.selectedOptions[0])typeLbl.textContent=typeSel.selectedOptions[0].textContent;
+      if(typeSel&&typeLbl){
+        const opt=typeSel.selectedOptions[0];
+        const isEmpty=!typeSel.value;
+        typeLbl.textContent=opt?opt.textContent:'Select type';
+        typeLbl.classList.toggle('is-placeholder',isEmpty);
+      }
       const subSel=$('uploadSubjectSelect');const subLbl=$('uploadSubjectLabel');
       if(subSel&&subLbl){
         const opt=subSel.selectedOptions[0];
+        const isEmpty=!subSel.value;
         subLbl.textContent=opt?opt.textContent:'Select subject';
+        subLbl.classList.toggle('is-placeholder',isEmpty);
       }
+      const vMsg=$('uploadValidationMsg');if(vMsg)vMsg.hidden=true;
     }
     window.syncUploadPickerLabels=syncUploadPickerLabels;
     function openUploadPicker(kind){
@@ -1435,7 +1444,7 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const wrap=document.createElement('div');
       wrap.className='upload-picker-list';
       let sheet=null;
-      Array.from(sel.options).forEach(opt=>{
+      Array.from(sel.options).filter(opt=>opt.value!=='').forEach(opt=>{
         const btn=document.createElement('button');
         btn.type='button';
         const isAct=opt.value===sel.value;
@@ -3815,6 +3824,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(fileBox)fileBox.style.removeProperty('border-color');
       const semSel=document.querySelector('#uploadModal select[name="semester"]');
       if(semSel&&state.profileSemester)semSel.value=String(state.profileSemester);
+      const typeSel=$('uploadType');
+      if(typeSel)typeSel.value='';
+      const vMsg=$('uploadValidationMsg');
+      if(vMsg){vMsg.textContent='';vMsg.hidden=true;}
       $('uploadModal').classList.add('open');
       window.bcaOverlay?.push('uploadModal', () => closeModals());
       initUploadSheetGestures();
@@ -5499,11 +5512,28 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const sem=Number(form.querySelector('select[name="semester"]').value);
       const type=form.querySelector('select[name="type"]').value.toLowerCase();
       const subjectSel=form.querySelector('select[name="subjectSelect"]');
-      let subject=subjectSel&&subjectSel.value&&subjectSel.value!=='__other'?subjectSel.value:'';
-      if(subjectSel&&subjectSel.value==='__other'){
+      const vMsg=$('uploadValidationMsg');
+      if(vMsg){vMsg.textContent='';vMsg.hidden=true;}
+      if(!type||(type!=='notes'&&type!=='pyq')){
+        if(vMsg){vMsg.textContent='Please select a resource type (Notes or PYQ).';vMsg.hidden=false;}
+        toast('Please select Type first');
+        return;
+      }
+      if(!subjectSel||!subjectSel.value){
+        if(vMsg){vMsg.textContent='Please select a subject before publishing.';vMsg.hidden=false;}
+        toast('Please select Subject first');
+        return;
+      }
+      let subject=subjectSel.value!=='__other'?subjectSel.value:'';
+      if(subjectSel.value==='__other'){
         const customInput=form.querySelector('input[name="customSubject"]');
         subject=customInput?customInput.value.trim():'';
-        if(subject)addCustomSubject(sem,subject);
+        if(!subject){
+          if(vMsg){vMsg.textContent='Please enter your subject name.';vMsg.hidden=false;}
+          toast('Please enter your subject name');
+          return;
+        }
+        addCustomSubject(sem,subject);
       }
       subject=subject||'Community upload';
       if(subject==='Community upload'){const linkInput=form.querySelector('input[name="link"]');if(linkInput&&linkInput.value.trim())subject=linkInput.value.trim();}

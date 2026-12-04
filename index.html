@@ -230,7 +230,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=League+Spartan:wght@400;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="tailwind.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=112">
+  <link rel="stylesheet" href="styles.css?v=113">
   <link rel="stylesheet" href="ui/ui.css">
   <link rel="stylesheet" href="mocktest.css?v=8">
   <link rel="stylesheet" href="codelab.css?v=28">
@@ -1134,10 +1134,11 @@
           <div class="field">
             <label for="uploadTypeTrigger">Type <span class="upload-req">*</span></label>
             <button type="button" class="upload-picker-btn bca-pressable" id="uploadTypeTrigger" onclick="openUploadPicker('type')">
-              <span id="uploadTypeLabel">Notes</span>
+              <span id="uploadTypeLabel" class="is-placeholder">Select type</span>
               <i class="fa-solid fa-chevron-down"></i>
             </button>
             <select id="uploadType" name="type" onchange="syncUploadPickerLabels()" hidden aria-hidden="true">
+              <option value="" selected>Select type</option>
               <option value="notes">Notes</option>
               <option value="pyq">PYQ</option>
             </select>
@@ -1146,10 +1147,11 @@
         <div class="field">
           <label for="uploadSubjectTrigger">Subject <span class="upload-req">*</span></label>
           <button type="button" class="upload-picker-btn bca-pressable" id="uploadSubjectTrigger" onclick="openUploadPicker('subject')">
-            <span id="uploadSubjectLabel">Select subject</span>
+            <span id="uploadSubjectLabel" class="is-placeholder">Select subject</span>
             <i class="fa-solid fa-chevron-down"></i>
           </button>
           <select name="subjectSelect" id="uploadSubjectSelect" onchange="onUploadSubjectChange(this);syncUploadPickerLabels();" hidden aria-hidden="true">
+            <option value="" selected>Select subject</option>
             <option value="__other">+ Other / new subject&#8230;</option>
           </select>
         </div>
@@ -1157,6 +1159,7 @@
           <label for="customSubjectInput">Your subject name <span class="upload-req">*</span></label>
           <input id="customSubjectInput" name="customSubject" maxlength="80" placeholder="e.g. a subject only your college has">
         </div>
+        <div class="upload-validation-msg" id="uploadValidationMsg" hidden></div>
         <button class="primary upload-submit-btn" type="submit">
           <i class="fa-solid fa-cloud-arrow-up"></i> Publish resource
         </button>
@@ -2696,7 +2699,7 @@
   }</script>
   <script type="module" src="ui/index.js"></script>
   <script src="whats-new.js?v=23"></script>
-  <script src="app.js?v=109"></script>
+  <script src="app.js?v=110"></script>
   <script src="mocktest.js?v=8"></script>
   <script src="notifications.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
