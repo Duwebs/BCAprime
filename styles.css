@@ -6707,8 +6707,8 @@ html[data-theme=dark] .cr-hero-pill {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #subjectTypeModal.open {
   opacity: 1;
@@ -6723,18 +6723,23 @@ html[data-theme=dark] .cr-hero-pill {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--bca-radius-2xl, 24px);
-  box-shadow: 0 20px 50px rgba(0,0,0,.35);
+  box-shadow: none;
   max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform: scale(0.92) translateY(16px);
+  transform: translateY(64px) scale(0.98);
   opacity: 0;
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-              opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
+[data-theme="dark"] #subjectTypeModal .subject-type-dialog {
+  background: #050505 !important;
+  border-color: #242424 !important;
+  box-shadow: none !important;
+}
 #subjectTypeModal.open .subject-type-dialog {
-  transform: scale(1) translateY(0);
+  transform: translateY(0) scale(1);
   opacity: 1;
 }
 
@@ -6777,6 +6782,11 @@ html[data-theme=dark] .cr-hero-pill {
               color 180ms ease;
   will-change: transform;
 }
+[data-theme="dark"] .subject-type-dialog .close {
+  background: #121212;
+  border-color: #242424;
+  color: #ffffff;
+}
 .subject-type-dialog .close:hover {
   color: var(--ink);
   background: var(--line);
@@ -6797,7 +6807,13 @@ html[data-theme=dark] .cr-hero-pill {
   font-size: 27px;
   color: #fff;
   background: linear-gradient(135deg, var(--brand), #7c5cff);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--brand) 35%, transparent);
+  box-shadow: none;
+}
+[data-theme="dark"] .st-icon {
+  background: #121212 !important;
+  border: 1px solid #242424 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
 }
 .st-kicker {
   display: inline-flex;
@@ -6875,16 +6891,23 @@ html[data-theme=dark] .cr-hero-pill {
 }
 .subject-type-btn.pyq i { color: #ff7ab0; }
 
+[data-theme="dark"] .subject-type-btn.notes,
+[data-theme="dark"] .subject-type-btn.pyq {
+  background: #121212 !important;
+  border: 1px solid #242424 !important;
+  box-shadow: none !important;
+}
+
 .subject-type-btn:hover {
   transform: translateY(-2px);
 }
 .subject-type-btn.notes:hover {
   border-color: #2fbf71;
-  box-shadow: 0 10px 24px color-mix(in srgb, #2fbf71 22%, transparent);
+  box-shadow: none;
 }
 .subject-type-btn.pyq:hover {
   border-color: #ff6b9d;
-  box-shadow: 0 10px 24px color-mix(in srgb, #ff6b9d 22%, transparent);
+  box-shadow: none;
 }
 
 /* Native Press & Scale 0.96 */
@@ -6892,11 +6915,9 @@ html[data-theme=dark] .cr-hero-pill {
   transform: scale(0.96) !important;
   filter: brightness(0.96);
 }
-.subject-type-btn.notes:active {
-  box-shadow: 0 4px 12px color-mix(in srgb, #2fbf71 20%, transparent);
-}
+.subject-type-btn.notes:active,
 .subject-type-btn.pyq:active {
-  box-shadow: 0 4px 12px color-mix(in srgb, #ff6b9d 20%, transparent);
+  box-shadow: none;
 }
 
 /* Browse Button inside cards */
@@ -6973,8 +6994,8 @@ html[data-theme=dark] .cr-hero-pill {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #profileModal.open {
   opacity: 1;
@@ -7988,8 +8009,8 @@ body.light .profile-session-card,
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #myUploadsModal.open,
 #notifySettingsModal.open,
@@ -8573,8 +8594,8 @@ body.light .rating-dialog {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #uploadModal.open {
   opacity: 1;
@@ -10356,8 +10377,8 @@ body.dark .upload-circle-btn {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #logoutConfirmModal.open {
@@ -10668,8 +10689,8 @@ body.light .subject-add-label {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .modal.add-subject-modal.open {
@@ -11081,8 +11102,8 @@ body.light .add-sub-btn-submit:hover {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
   box-sizing: border-box;
 }
 
