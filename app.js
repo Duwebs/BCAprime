@@ -8680,7 +8680,7 @@ if (document.readyState === 'loading') {
   function showRecentPeersSkeletons() {
     const strip = document.getElementById("recentPeersStrip");
     if (!strip) return;
-    strip.innerHTML = [0,1,2].map(() => `
+    strip.innerHTML = `<div class="peer-marquee-track peer-skeleton-track">${[0,1,2].map(() => `
       <div class="peer-card peer-card-skeleton">
         <div class="peer-card-top">
           <div class="peer-avatar-wrapper"><div class="bca-skeleton" style="width:44px;height:44px;border-radius:50%;flex-shrink:0"></div></div>
@@ -8693,7 +8693,7 @@ if (document.readyState === 'loading') {
           <div class="bca-skeleton" style="height:20px;width:34px;border-radius:6px"></div>
           <div class="bca-skeleton" style="height:13px;border-radius:6px;flex:1"></div>
         </div>
-      </div>`).join("");
+      </div>`).join("")}</div>`;
   }
 
   /* ── build one peer card HTML (no timestamp) ────────────── */

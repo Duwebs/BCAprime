@@ -12004,10 +12004,25 @@ body.light .recent-peers-dismiss-btn:hover {
 /* Marquee track: holds cards × 2 for seamless wrap */
 .peer-marquee-track {
   display: flex;
+  flex-direction: row;
   gap: 12px;
   will-change: transform;
   /* GPU-composite the animation */
   backface-visibility: hidden;
+}
+
+.peer-skeleton-track {
+  overflow-x: auto;
+  scrollbar-width: none;
+  will-change: auto;
+}
+.peer-skeleton-track::-webkit-scrollbar {
+  display: none;
+}
+[data-theme="dark"] .peer-card-skeleton {
+  background: #121212 !important;
+  border: 1px solid #242424 !important;
+  box-shadow: none !important;
 }
 
 /* Reduced-motion: static horizontal scroll instead */
