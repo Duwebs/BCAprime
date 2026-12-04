@@ -230,7 +230,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=League+Spartan:wght@400;700;800&family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="tailwind.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=110">
+  <link rel="stylesheet" href="styles.css?v=111">
   <link rel="stylesheet" href="ui/ui.css">
   <link rel="stylesheet" href="mocktest.css?v=8">
   <link rel="stylesheet" href="codelab.css?v=28">
@@ -1101,12 +1101,12 @@
           <input id="file" name="file" type="file" accept=".pdf,.docx,.doc,.pptx,.ppt,.jpg,.jpeg,.png,.webp,.heic,.zip" multiple hidden onchange="showFile(this)">
         </label>
         <div class="drive-import-row">
-          <button type="button" class="secondary drive-import-btn" onclick="openDrivePicker()">
+          <button type="button" class="secondary drive-import-btn bca-pressable" onclick="openDrivePicker()">
             <i class="fa-brands fa-google-drive"></i> Import from Google Drive
           </button>
+          <div class="upload-file-badges" id="uploadFileBadges" hidden></div>
         </div>
         <div class="upload-photo-wrap" id="uploadPhotoWrap" hidden></div>
-        <div class="upload-file-badges" id="uploadFileBadges" hidden></div>
         <div class="upload-progress" id="uploadProgress" hidden>
           <div class="upload-progress-bar"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
           <span class="upload-progress-text" id="uploadProgressText"></span>
@@ -1117,8 +1117,12 @@
         </div>
         <div class="row">
           <div class="field">
-            <label for="uploadSemester">Semester <span class="upload-req">*</span></label>
-            <select id="uploadSemester" name="semester" onchange="updateUploadSubjects()">
+            <label for="uploadSemesterTrigger">Semester <span class="upload-req">*</span></label>
+            <button type="button" class="upload-picker-btn bca-pressable" id="uploadSemesterTrigger" onclick="openUploadPicker('semester')">
+              <span id="uploadSemesterLabel">Semester 1</span>
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <select id="uploadSemester" name="semester" onchange="updateUploadSubjects();syncUploadPickerLabels();" hidden aria-hidden="true">
               <option value="1">Semester 1</option>
               <option value="2">Semester 2</option>
               <option value="3">Semester 3</option>
@@ -1128,16 +1132,24 @@
             </select>
           </div>
           <div class="field">
-            <label for="uploadType">Type <span class="upload-req">*</span></label>
-            <select id="uploadType" name="type">
+            <label for="uploadTypeTrigger">Type <span class="upload-req">*</span></label>
+            <button type="button" class="upload-picker-btn bca-pressable" id="uploadTypeTrigger" onclick="openUploadPicker('type')">
+              <span id="uploadTypeLabel">Notes</span>
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <select id="uploadType" name="type" onchange="syncUploadPickerLabels()" hidden aria-hidden="true">
               <option value="notes">Notes</option>
               <option value="pyq">PYQ</option>
             </select>
           </div>
         </div>
         <div class="field">
-          <label for="uploadSubjectSelect">Subject <span class="upload-req">*</span></label>
-          <select name="subjectSelect" id="uploadSubjectSelect" onchange="onUploadSubjectChange(this)">
+          <label for="uploadSubjectTrigger">Subject <span class="upload-req">*</span></label>
+          <button type="button" class="upload-picker-btn bca-pressable" id="uploadSubjectTrigger" onclick="openUploadPicker('subject')">
+            <span id="uploadSubjectLabel">Select subject</span>
+            <i class="fa-solid fa-chevron-down"></i>
+          </button>
+          <select name="subjectSelect" id="uploadSubjectSelect" onchange="onUploadSubjectChange(this);syncUploadPickerLabels();" hidden aria-hidden="true">
             <option value="__other">+ Other / new subject&#8230;</option>
           </select>
         </div>
@@ -2684,7 +2696,7 @@
   }</script>
   <script type="module" src="ui/index.js"></script>
   <script src="whats-new.js?v=23"></script>
-  <script src="app.js?v=107"></script>
+  <script src="app.js?v=108"></script>
   <script src="mocktest.js?v=8"></script>
   <script src="notifications.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>

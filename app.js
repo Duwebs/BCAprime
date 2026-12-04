@@ -1407,8 +1407,63 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       const sorted=[...seen.values()].sort((a,b)=>a.localeCompare(b));
       sel.innerHTML=sorted.map(s=>`<option value="${s.replace(/"/g,'&quot;')}">${escHtml(s)}</option>`).join('')+'<option value="__other">+ Other / new subject…</option>';
       onUploadSubjectChange(sel);
+      syncUploadPickerLabels();
     }
     function onUploadSubjectChange(sel){const custom=$('customSubjectField');if(custom)custom.hidden=sel.value!=='__other'}
+    function syncUploadPickerLabels(){
+      const semSel=$('uploadSemester');const semLbl=$('uploadSemesterLabel');
+      if(semSel&&semLbl&&semSel.selectedOptions[0])semLbl.textContent=semSel.selectedOptions[0].textContent;
+      const typeSel=$('uploadType');const typeLbl=$('uploadTypeLabel');
+      if(typeSel&&typeLbl&&typeSel.selectedOptions[0])typeLbl.textContent=typeSel.selectedOptions[0].textContent;
+      const subSel=$('uploadSubjectSelect');const subLbl=$('uploadSubjectLabel');
+      if(subSel&&subLbl){
+        const opt=subSel.selectedOptions[0];
+        subLbl.textContent=opt?opt.textContent:'Select subject';
+      }
+    }
+    window.syncUploadPickerLabels=syncUploadPickerLabels;
+    function openUploadPicker(kind){
+      triggerHaptic(10);
+      const map={
+        semester:{sel:$('uploadSemester'),title:'Select Semester'},
+        type:{sel:$('uploadType'),title:'Select Resource Type'},
+        subject:{sel:$('uploadSubjectSelect'),title:'Select Subject'}
+      };
+      const cfg=map[kind];
+      if(!cfg||!cfg.sel)return;
+      const sel=cfg.sel;
+      const wrap=document.createElement('div');
+      wrap.className='upload-picker-list';
+      let sheet=null;
+      Array.from(sel.options).forEach(opt=>{
+        const btn=document.createElement('button');
+        btn.type='button';
+        const isAct=opt.value===sel.value;
+        btn.className='upload-picker-option bca-pressable'+(isAct?' active':'');
+        btn.innerHTML=`<span>${escHtml(opt.textContent)}</span>${isAct?'<i class="fa-solid fa-check"></i>':''}`;
+        btn.addEventListener('click',()=>{
+          sel.value=opt.value;
+          if(kind==='semester')updateUploadSubjects();
+          if(kind==='subject')onUploadSubjectChange(sel);
+          syncUploadPickerLabels();
+          if(sheet&&typeof sheet.close==='function')sheet.close();
+        });
+        wrap.appendChild(btn);
+      });
+      if(window.BCA_UI&&window.BCA_UI.BottomSheet){
+        sheet=new window.BCA_UI.BottomSheet({
+          title:cfg.title,
+          content:wrap,
+          dismissOnBackdrop:true,
+          dismissOnSwipe:true
+        });
+        sheet.open();
+      }else{
+        sel.hidden=false;
+        sel.focus();
+      }
+    }
+    window.openUploadPicker=openUploadPicker;
     /* ---- Subject cards (semester ke hisaab se, click par Notes/PYQ choice) ---- */
     function subjectIcon(name){
       const n=name.toLowerCase();
@@ -3757,13 +3812,14 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(!requireAccount('Sign up or login to upload study material.','upload'))return;
       triggerHaptic(12);
       const fileBox=document.querySelector('.file-box');
-      if(fileBox)fileBox.style.borderColor='var(--brand)';
+      if(fileBox)fileBox.style.removeProperty('border-color');
       const semSel=document.querySelector('#uploadModal select[name="semester"]');
       if(semSel&&state.profileSemester)semSel.value=String(state.profileSemester);
       $('uploadModal').classList.add('open');
       window.bcaOverlay?.push('uploadModal', () => closeModals());
       initUploadSheetGestures();
       updateUploadSubjects();
+      syncUploadPickerLabels();
     };function syncBottomNavTab(){const tabs=document.querySelectorAll('.bottom-tab');if(!tabs.length)return;const profModal=$('profileModal');const profOpen=profModal&&profModal.classList.contains('open');if(profOpen){tabs.forEach(t=>t.classList.toggle('active',t.classList.contains('bottom-tab-profile')))}else if(state.savedOnly){tabs.forEach((t,i)=>t.classList.toggle('active',i===3))}else{tabs.forEach((t,i)=>t.classList.toggle('active',i===0))}}function closeModals(){try{window.bcaOverlay?.clear();}catch(e){}stopQrScannerCamera();const dg=$('deviceGateModal');document.querySelectorAll('.modal').forEach(m=>{if(m!==dg)m.classList.remove('open')});closeSeniorRequest();try{if(typeof closeCodeLab==='function')closeCodeLab(false);}catch(e){}closeSuggestions();const pb=$('previewBody');if(pb)pb.innerHTML='';const rf=$('readerFrame');if(rf)rf.src='about:blank';try{destroySecurePdf()}catch(e){}try{disableSecureGuards()}catch(e){}try{pendingHelpRequest=null}catch(e){}syncBottomNavTab();}
     function getAvatar(){let saved='';try{saved=localStorage.getItem(avatarStorageKey())||(!accountUid()?localStorage.getItem('bca-avatar')||'':'')}catch(e){}if(saved)return saved;if(accountSession&&accountSession.photoURL)return accountSession.photoURL;return initialsAvatar(accountSession?getUserName(accountSession):'Guest')}
     function initialsAvatar(name){
