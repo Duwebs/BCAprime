@@ -6917,7 +6917,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       initSrSheetGestures();
     }
 
+    window.__bcaSeniorClosing = false;
+
     function closeSeniorRequest(){
+      window.__bcaSeniorClosing = true;
       if(window.BCA_UI && window.BCA_UI.triggerLightHaptic) window.BCA_UI.triggerLightHaptic(10);
       else if(navigator.vibrate) navigator.vibrate(10);
 
@@ -6930,14 +6933,10 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
       if(location.hash==='#ask-seniors'||location.hash==='#seniors'){
         try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
       }
+      // Guard against the sheet being re-opened by a hash-driven route while closing settles
+      setTimeout(() => { window.__bcaSeniorClosing = false; }, 300);
     }
     window.closeSeniorRequest = closeSeniorRequest;
-    document.addEventListener('click', (e) => {
-      if (e.target && e.target.closest && e.target.closest('.sr-sheet-close')) {
-        e.preventDefault();
-        closeSeniorRequest();
-      }
-    });
 
     function setSrType(btn){
       if(window.BCA_UI && window.BCA_UI.triggerLightHaptic) window.BCA_UI.triggerLightHaptic(10);
@@ -8579,7 +8578,7 @@ function handleQuickActionRoutes() {
     } else if (h === '#juniors-request' || h === '#juniors') {
       openJuniorsRequest();
     } else if (h === '#ask-seniors' || h === '#seniors') {
-      openSeniorRequest();
+      if (!window.__bcaSeniorClosing) openSeniorRequest();
     } else if (h === '#lostfound' || h === '#lost-and-found') {
       scrollToLostFound();
     } else if (h.startsWith('#resource-')) {
