@@ -6901,6 +6901,9 @@ function card(r){const id=r.title.replace(/\W/g,'');const saved=state.saved.incl
         else toast('You\'re in the final semester, so there are no seniors to ask. You can help juniors instead!');
         return;
       }
+      // Never open the Ask a Senior sheet on top of the auth/signup gate.
+      const gate=$('authGate');
+      if(gate && !gate.hidden) return;
       const rg=$('srRange');if(rg)rg.textContent=String(mySemNumber()+1)+'–6';
       $('srSubject').value='';$('srMessage').value='';
       const t=document.querySelector('.sr-type.active');if(t){t.classList.remove('active')}
