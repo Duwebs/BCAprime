@@ -3658,7 +3658,7 @@ html:not([data-theme="dark"]) .auth-gate {
 }
 
 [data-theme="dark"] .auth-gate-card {
-  background-color: #0e0e11;
+  background-color: #050505 !important;
   border-top-color: rgba(255, 255, 255, 0.12);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.7);
 }
@@ -3678,6 +3678,11 @@ html:not([data-theme="dark"]) .auth-gate-card {
   pointer-events: none;
   z-index: 10;
   display: block;
+}
+
+[data-theme="dark"] .auth-mascot-peeking,
+html[data-theme="dark"] .auth-mascot-peeking {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
 }
 
 /* Mascot - Desktop Sitting (hidden by default on mobile) */
@@ -3773,7 +3778,7 @@ html:not([data-theme="dark"]) #gateSubtitle {
   isolation: isolate;
 }
 [data-theme="dark"] .auth-segmented-tabs {
-  background-color: #161619;
+  background-color: #050505;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 html:not([data-theme="dark"]) .auth-segmented-tabs {
@@ -3894,13 +3899,13 @@ html:not([data-theme="dark"]) .auth-gate .account-form label {
 
 /* Requirement 1: Sharper Input Borders & Clear Placeholders */
 [data-theme="dark"] .auth-gate .account-form input {
-  background-color: #141417;
+  background-color: #050505;
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #ffffff;
 }
 [data-theme="dark"] .auth-gate .account-form input:focus {
   border-color: rgba(255, 255, 255, 0.40);
-  background-color: #17171b;
+  background-color: #0a0a0a;
 }
 [data-theme="dark"] .auth-gate .account-form input::placeholder {
   color: rgba(255, 255, 255, 0.35);
@@ -11505,10 +11510,10 @@ html:not([data-theme="dark"]) .legal-doc-ul {
   letter-spacing: 0.02em !important;
   cursor: pointer !important;
   transition: all var(--ui-anim-duration, 200ms) cubic-bezier(0.16, 1, 0.3, 1) !important;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(37, 99, 235, 0.18) 100%) !important;
-  color: #38bdf8 !important;
-  border: 1px solid rgba(56, 189, 248, 0.38) !important;
-  box-shadow: 0 4px 20px rgba(56, 189, 248, 0.12) !important;
+  background: #141414 !important;
+  color: #e5e7eb !important;
+  border: 1px solid #242424 !important;
+  box-shadow: none !important;
 }
 
 .passkey-gate-btn[hidden],
@@ -11534,15 +11539,15 @@ html:not([data-theme="dark"]) .legal-doc-ul {
 
 [data-theme="light"] .passkey-gate-btn,
 html:not([data-theme="dark"]) .passkey-gate-btn {
-  background: linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(37, 99, 235, 0.12) 100%) !important;
-  color: #0284c7 !important;
-  border: 1px solid rgba(2, 132, 199, 0.32) !important;
-  box-shadow: 0 4px 16px rgba(2, 132, 199, 0.08) !important;
+  background: #f2f2f2 !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: none !important;
 }
 
 .passkey-gate-btn:hover {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(37, 99, 235, 0.28) 100%) !important;
-  border-color: rgba(56, 189, 248, 0.6) !important;
+  background: #1a1a1a !important;
+  border-color: #3a3a3a !important;
   transform: translateY(-1px);
 }
 
