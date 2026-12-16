@@ -773,7 +773,13 @@ loadDashboard();`
   function getSavedCode(key) {
     try {
       const saved = localStorage.getItem(storageKey(key));
-      if (saved !== null && saved !== undefined) return saved;
+      if (saved !== null && saved !== undefined) {
+        if (key === 'css' && (saved.includes('#0f172a') || saved.includes('#38bdf8')) && saved.includes('justify-content: center')) {
+          localStorage.removeItem(storageKey(key));
+          return STARTERS[key] || '';
+        }
+        return saved;
+      }
     } catch (e) {}
     return STARTERS[key] || '';
   }
