@@ -735,6 +735,7 @@ loadDashboard();`
     const editor = document.getElementById('primecodeEditor');
     if (editor) {
       editor.value = code;
+      updateSyntaxHighlight(code, lang);
       const lineNumbers = document.getElementById('primecodeLineNumbers');
       if (lineNumbers) updateLineNumbers(editor, lineNumbers);
     }
