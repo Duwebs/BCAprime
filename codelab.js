@@ -114,66 +114,10 @@ subjects.forEach((subj, idx) => {
 const totalCredits = subjects.reduce((sum, s) => sum + s.credits, 0);
 console.log("\\nTotal Semester Credits: " + totalCredits);
 `,
-    html: `<div class="card">
-  <h2>BCAPrime Web Lab 🚀</h2>
-  <p>Interactive client-side sandbox for HTML5, CSS3 &amp; JavaScript.</p>
-  <button id="counterBtn" class="btn">Clicks: <span id="count">0</span></button>
-</div>`,
-    css: `body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #0f172a;
-  color: #f8fafc;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  margin: 0;
-  padding: 16px;
-  box-sizing: border-box;
-}
-.card {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 16px;
-  padding: 24px;
-  max-width: 360px;
-  width: 100%;
-  text-align: center;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-}
-h2 {
-  margin: 0 0 8px;
-  font-size: 20px;
-  color: #38bdf8;
-}
-p {
-  color: #94a3b8;
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0 0 20px;
-}
-.btn {
-  background: #2563eb;
-  color: #fff;
-  border: 0;
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: transform 0.15s, background 0.15s;
-}
-.btn:hover { background: #1d4ed8; }
-.btn:active { transform: scale(0.96); }`,
-    js: `let count = 0;
-const btn = document.getElementById('counterBtn');
-const countSpan = document.getElementById('count');
-if (btn && countSpan) {
-  btn.addEventListener('click', () => {
-    count++;
-    countSpan.textContent = count;
-  });
-}`,
+    html: `<h1>Hello, BCAPrime!</h1>
+<p>Start writing your HTML here.</p>`,
+    css: `/* Write your CSS here */`,
+    js: `// Write your JavaScript here`,
     mysql: `-- BCA DBMS Lab: Query Semester 3 students by CGPA
 SELECT id, name, semester, email, cgpa 
 FROM students 
@@ -1445,16 +1389,27 @@ loadDashboard();`
 
       const iframe = document.getElementById('primecodePreviewIframe');
       if (iframe) {
+        const trimmedCss = (css || '').trim();
+        const trimmedJs = (js || '').trim();
+        const userStyleTag = trimmedCss ? `\n  <style>${css}</style>` : '';
+        const userScriptTag = trimmedJs ? `\n  <script>${js}<\/script>` : '';
+        iframe.style.backgroundColor = '#ffffff';
         iframe.srcdoc = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>${css}</style>
+  <style>
+    html, body {
+      background-color: #ffffff;
+      color: #000000;
+      display: block;
+      overflow: auto;
+    }
+  </style>${userStyleTag}
 </head>
 <body>
-  ${html}
-  <script>${js}<\/script>
+  ${html}${userScriptTag}
 </body>
 </html>`;
       }
