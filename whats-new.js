@@ -11,7 +11,7 @@
       - Up-to-date user → kuch nahi hota
    ============================================================ */
 
-const CURRENT_APP_VERSION = "3.5.0";
+const CURRENT_APP_VERSION = "3.6.0";
 
 const LATEST_RELEASE = {
   version: "3.5.0",
